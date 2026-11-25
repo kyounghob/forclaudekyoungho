@@ -1,0 +1,452 @@
+{
+  "seed": 42,
+  "quick": false,
+  "evaluation_users": 6544,
+  "positive_target_users": 3542,
+  "selected": {
+    "NeuMF_BCE": {
+      "params": {
+        "dim": 8,
+        "epochs": 8,
+        "loss": "bce"
+      },
+      "validation_ndcg": 0.11043501179871414
+    },
+    "NeuMF_BPR": {
+      "params": {
+        "dim": 8,
+        "epochs": 8,
+        "loss": "bpr"
+      },
+      "validation_ndcg": 0.10989123011101835
+    },
+    "AutoRec": {
+      "params": {
+        "hidden": 32,
+        "corruption": 0.2,
+        "epochs": 80
+      },
+      "validation_ndcg": 0.10489655156740292
+    },
+    "GRU": {
+      "params": {
+        "seq": "attempt",
+        "epochs": 3
+      },
+      "validation_ndcg": 0.10880951178968895
+    },
+    "CausalTransformer": {
+      "params": {
+        "seq": "attempt",
+        "epochs": 3
+      },
+      "validation_ndcg": 0.10734546023096202
+    },
+    "LightGCN": {
+      "params": {
+        "layers": 2,
+        "epochs": 10
+      },
+      "validation_ndcg": 0.10662959632982826
+    }
+  },
+  "grids": {
+    "NeuMF_BCE": 4,
+    "NeuMF_BPR": 4,
+    "AutoRec": 4,
+    "GRU": 4,
+    "CausalTransformer": 4,
+    "LightGCN": 4
+  },
+  "protocol": "same candidates, level/prerequisite post-filter, fixed targets and IDCG as Table 9; settings chosen on week-2 validation NDCG@5; refit on weeks 0-2; tested on week 3; sequences use only records before the cutoff",
+  "model_audit": [
+    {
+      "family": "NeuMF_BCE",
+      "model": "NeuMF",
+      "lecture": "10-1·10-2·10-3",
+      "dim": 8,
+      "epochs": 8,
+      "negatives": 3,
+      "loss": "bce",
+      "positives": 76925,
+      "final_loss": 0.5292526483535767
+    },
+    {
+      "family": "NeuMF_BPR",
+      "model": "NeuMF",
+      "lecture": "10-1·10-2·10-3",
+      "dim": 8,
+      "epochs": 8,
+      "negatives": 3,
+      "loss": "bpr",
+      "positives": 76925,
+      "final_loss": 0.5987318754196167
+    },
+    {
+      "family": "AutoRec",
+      "model": "AutoRec",
+      "lecture": "11-1·11-2·11-3",
+      "hidden": 32,
+      "epochs": 80,
+      "negative_ratio": 2,
+      "corruption": 0.2,
+      "final_loss": 0.30521392822265625
+    },
+    {
+      "family": "GRU",
+      "model": "GRU",
+      "lecture": "12-2",
+      "dim": 32,
+      "epochs": 3,
+      "max_len": 20,
+      "training_prefixes": 71621,
+      "users_with_history": 11769,
+      "final_loss": 3.8494367599487305
+    },
+    {
+      "family": "CausalTransformer",
+      "model": "CausalTransformer",
+      "lecture": "13-2",
+      "dim": 32,
+      "epochs": 3,
+      "max_len": 20,
+      "training_prefixes": 71621,
+      "users_with_history": 11769,
+      "final_loss": 3.884654998779297
+    },
+    {
+      "family": "LightGCN",
+      "model": "LightGCN",
+      "lecture": "14-2",
+      "dim": 32,
+      "layers": 2,
+      "epochs": 10,
+      "reg": 0.0001,
+      "positives": 76925,
+      "final_loss": 0.2911392152309418
+    }
+  ],
+  "methods": [
+    {
+      "method": "PurposeStageRule",
+      "label": "목적 단계 규칙 운영안",
+      "selected_params": "기존 비교군(검증 선택) 또는 고정 운영안",
+      "validation_ndcg": null,
+      "ndcg": 0.10306987677173311,
+      "ndcg_positive_target_users": 0.1904261077341111,
+      "hit": 0.19177872860635697,
+      "precision": 0.04266503667481663,
+      "recall": 0.13678233059727557,
+      "mrr": 0.11272667074164629,
+      "diversity": 0.998191727791361,
+      "coverage": 0.9393939393939394,
+      "exposure_gini": 0.8412074227455676,
+      "top1_exposure_share": 0.2061608122941822,
+      "short_list_rate": 0.5200183374083129,
+      "prerequisite_violation_rate": 0.0
+    },
+    {
+      "method": "GlobalPopularity",
+      "label": "전체 인기(3주차)",
+      "selected_params": "기존 비교군(검증 선택) 또는 고정 운영안",
+      "validation_ndcg": null,
+      "ndcg": 0.1006424466260259,
+      "ndcg_positive_target_users": 0.18594132431414834,
+      "hit": 0.18627750611246943,
+      "precision": 0.041320293398533006,
+      "recall": 0.1346733467225521,
+      "mrr": 0.10936226568867155,
+      "diversity": 0.9992359413202934,
+      "coverage": 0.8636363636363636,
+      "exposure_gini": 0.8754968732328776,
+      "top1_exposure_share": 0.210928924259056,
+      "short_list_rate": 0.5200183374083129,
+      "prerequisite_violation_rate": 0.0
+    },
+    {
+      "method": "BehaviourGroupPopularity",
+      "label": "행동 집단 인기",
+      "selected_params": "기존 비교군(검증 선택) 또는 고정 운영안",
+      "validation_ndcg": null,
+      "ndcg": 0.1007966802581344,
+      "ndcg_positive_target_users": 0.18622627769882313,
+      "hit": 0.18658312958435208,
+      "precision": 0.041473105134474324,
+      "recall": 0.1351496099662359,
+      "mrr": 0.10931387530562346,
+      "diversity": 0.9992359413202934,
+      "coverage": 0.8636363636363636,
+      "exposure_gini": 0.8739875428267305,
+      "top1_exposure_share": 0.210928924259056,
+      "short_list_rate": 0.5200183374083129,
+      "prerequisite_violation_rate": 0.0
+    },
+    {
+      "method": "Content",
+      "label": "콘텐츠 기반(4주차)",
+      "selected_params": "기존 비교군(검증 선택) 또는 고정 운영안",
+      "validation_ndcg": null,
+      "ndcg": 0.09427982621331119,
+      "ndcg_positive_target_users": 0.1741861046696523,
+      "hit": 0.18566625916870416,
+      "precision": 0.04098410757946211,
+      "recall": 0.13200550849924322,
+      "mrr": 0.10063416870415648,
+      "diversity": 0.9979064792176038,
+      "coverage": 0.9848484848484849,
+      "exposure_gini": 0.8090270847886106,
+      "top1_exposure_share": 0.19957464324917673,
+      "short_list_rate": 0.5200183374083129,
+      "prerequisite_violation_rate": 0.0
+    },
+    {
+      "method": "UserCFPure",
+      "label": "사용자 CF(5주차)",
+      "selected_params": "기존 비교군(검증 선택) 또는 고정 운영안",
+      "validation_ndcg": null,
+      "ndcg": 0.0987579711421034,
+      "ndcg_positive_target_users": 0.18245967339184774,
+      "hit": 0.18994498777506114,
+      "precision": 0.04190097799511003,
+      "recall": 0.1361621696355804,
+      "mrr": 0.10583740831295842,
+      "diversity": 0.9988742868785656,
+      "coverage": 0.9696969696969697,
+      "exposure_gini": 0.8464349865282906,
+      "top1_exposure_share": 0.2011182766190999,
+      "short_list_rate": 0.5200183374083129,
+      "prerequisite_violation_rate": 0.0
+    },
+    {
+      "method": "ItemCF",
+      "label": "아이템 CF(5주차)",
+      "selected_params": "기존 비교군(검증 선택) 또는 고정 운영안",
+      "validation_ndcg": null,
+      "ndcg": 0.09893109525050488,
+      "ndcg_positive_target_users": 0.18277952775813214,
+      "hit": 0.1890281173594132,
+      "precision": 0.042053789731051346,
+      "recall": 0.13602718593549887,
+      "mrr": 0.1057966585167074,
+      "diversity": 0.9992206601466992,
+      "coverage": 0.9242424242424242,
+      "exposure_gini": 0.8649149286498353,
+      "top1_exposure_share": 0.2076701427003293,
+      "short_list_rate": 0.5200183374083129,
+      "prerequisite_violation_rate": 0.0
+    },
+    {
+      "method": "LegacyValidatedRule",
+      "label": "검증 선택 규칙(3주차)",
+      "selected_params": "기존 비교군(검증 선택) 또는 고정 운영안",
+      "validation_ndcg": null,
+      "ndcg": 0.10879385967205071,
+      "ndcg_positive_target_users": 0.20100141662730092,
+      "hit": 0.1978911980440098,
+      "precision": 0.04410146699266504,
+      "recall": 0.14148383833973688,
+      "mrr": 0.12072381825590872,
+      "diversity": 0.9979013854930725,
+      "coverage": 0.9545454545454546,
+      "exposure_gini": 0.8245320244153943,
+      "top1_exposure_share": 0.2007752469813392,
+      "short_list_rate": 0.5200183374083129,
+      "prerequisite_violation_rate": 0.0
+    },
+    {
+      "method": "NeuMF_BCE",
+      "label": "NeuMF·BCE(10주차)",
+      "selected_params": "{\"dim\": 8, \"epochs\": 8, \"loss\": \"bce\"}",
+      "validation_ndcg": 0.11043501179871414,
+      "ndcg": 0.1000669318039934,
+      "ndcg_positive_target_users": 0.18487803549557674,
+      "hit": 0.1873471882640587,
+      "precision": 0.04147310513447433,
+      "recall": 0.1349243945744557,
+      "mrr": 0.10796403830480847,
+      "diversity": 0.9992206601466992,
+      "coverage": 0.9393939393939394,
+      "exposure_gini": 0.8713202275222034,
+      "top1_exposure_share": 0.2096254116355653,
+      "short_list_rate": 0.5200183374083129,
+      "prerequisite_violation_rate": 0.0
+    },
+    {
+      "method": "NeuMF_BPR",
+      "label": "NeuMF·BPR(10주차)",
+      "selected_params": "{\"dim\": 8, \"epochs\": 8, \"loss\": \"bpr\"}",
+      "validation_ndcg": 0.10989123011101835,
+      "ndcg": 0.10171738990085377,
+      "ndcg_positive_target_users": 0.1879273290545418,
+      "hit": 0.1876528117359413,
+      "precision": 0.04165647921760392,
+      "recall": 0.13524020549540108,
+      "mrr": 0.1105414629176854,
+      "diversity": 0.9992053789731051,
+      "coverage": 0.9393939393939394,
+      "exposure_gini": 0.8713794780959984,
+      "top1_exposure_share": 0.21086031833150384,
+      "short_list_rate": 0.5200183374083129,
+      "prerequisite_violation_rate": 0.0
+    },
+    {
+      "method": "AutoRec",
+      "label": "AutoRec(11주차)",
+      "selected_params": "{\"hidden\": 32, \"corruption\": 0.2, \"epochs\": 80}",
+      "validation_ndcg": 0.10489655156740292,
+      "ndcg": 0.09944430486266337,
+      "ndcg_positive_target_users": 0.1837277049749489,
+      "hit": 0.1905562347188264,
+      "precision": 0.04248166259168704,
+      "recall": 0.1366078705320759,
+      "mrr": 0.10591381418092909,
+      "diversity": 0.9983445395273023,
+      "coverage": 0.9696969696969697,
+      "exposure_gini": 0.8212441373116456,
+      "top1_exposure_share": 0.1970705268935236,
+      "short_list_rate": 0.5200183374083129,
+      "prerequisite_violation_rate": 0.0
+    },
+    {
+      "method": "GRU",
+      "label": "GRU 순차(12주차)",
+      "selected_params": "{\"seq\": \"attempt\", \"epochs\": 3}",
+      "validation_ndcg": 0.10880951178968895,
+      "ndcg": 0.10037380191233292,
+      "ndcg_positive_target_users": 0.18544499144955015,
+      "hit": 0.19223716381418093,
+      "precision": 0.04263447432762836,
+      "recall": 0.1373386380835953,
+      "mrr": 0.10806081907090462,
+      "diversity": 0.99885391198044,
+      "coverage": 0.9545454545454546,
+      "exposure_gini": 0.8427250690217211,
+      "top1_exposure_share": 0.1998147639956092,
+      "short_list_rate": 0.5200183374083129,
+      "prerequisite_violation_rate": 0.0
+    },
+    {
+      "method": "CausalTransformer",
+      "label": "Causal Transformer 순차(13주차)",
+      "selected_params": "{\"seq\": \"attempt\", \"epochs\": 3}",
+      "validation_ndcg": 0.10734546023096202,
+      "ndcg": 0.09972741735166835,
+      "ndcg_positive_target_users": 0.1842507676875544,
+      "hit": 0.19009779951100245,
+      "precision": 0.04235941320293398,
+      "recall": 0.13614052130632204,
+      "mrr": 0.10732222901385492,
+      "diversity": 0.9987927872860636,
+      "coverage": 0.9545454545454546,
+      "exposure_gini": 0.8424423294415062,
+      "top1_exposure_share": 0.20036361141602635,
+      "short_list_rate": 0.5200183374083129,
+      "prerequisite_violation_rate": 0.0
+    },
+    {
+      "method": "LightGCN",
+      "label": "LightGCN(14주차)",
+      "selected_params": "{\"layers\": 2, \"epochs\": 10}",
+      "validation_ndcg": 0.10662959632982826,
+      "ndcg": 0.09912600435654205,
+      "ndcg_positive_target_users": 0.18313963086087268,
+      "hit": 0.19009779951100245,
+      "precision": 0.042359413202933995,
+      "recall": 0.13571519530795204,
+      "mrr": 0.1062016096169519,
+      "diversity": 0.9986246943765281,
+      "coverage": 0.9696969696969697,
+      "exposure_gini": 0.8376451119316103,
+      "top1_exposure_share": 0.20221597145993414,
+      "short_list_rate": 0.5200183374083129,
+      "prerequisite_violation_rate": 0.0
+    }
+  ],
+  "paired_vs_policy": [
+    {
+      "reference": "GlobalPopularity",
+      "ndcg_difference": 0.002427430145707221,
+      "ci_low": 0.00039896635071924304,
+      "ci_high": 0.004248531233955749,
+      "bootstrap_resamples": 500
+    },
+    {
+      "reference": "BehaviourGroupPopularity",
+      "ndcg_difference": 0.0022731965135987173,
+      "ci_low": 0.000448347122542624,
+      "ci_high": 0.004015788570130115,
+      "bootstrap_resamples": 500
+    },
+    {
+      "reference": "Content",
+      "ndcg_difference": 0.00879005055842193,
+      "ci_low": 0.005844538822497139,
+      "ci_high": 0.012216879616995318,
+      "bootstrap_resamples": 500
+    },
+    {
+      "reference": "UserCFPure",
+      "ndcg_difference": 0.004311905629629696,
+      "ci_low": 0.0018947864280599717,
+      "ci_high": 0.007095230578482206,
+      "bootstrap_resamples": 500
+    },
+    {
+      "reference": "ItemCF",
+      "ndcg_difference": 0.004138781521228222,
+      "ci_low": 0.0017219794585368456,
+      "ci_high": 0.006555879122434053,
+      "bootstrap_resamples": 500
+    },
+    {
+      "reference": "LegacyValidatedRule",
+      "ndcg_difference": -0.0057239829003176085,
+      "ci_low": -0.007789663128657253,
+      "ci_high": -0.0034824026540252965,
+      "bootstrap_resamples": 500
+    },
+    {
+      "reference": "NeuMF_BCE",
+      "ndcg_difference": 0.003002944967739703,
+      "ci_low": 0.0009020804074184075,
+      "ci_high": 0.0051515734716973734,
+      "bootstrap_resamples": 500
+    },
+    {
+      "reference": "NeuMF_BPR",
+      "ndcg_difference": 0.0013524868708793465,
+      "ci_low": -0.0007813640545757377,
+      "ci_high": 0.0034172181657911504,
+      "bootstrap_resamples": 500
+    },
+    {
+      "reference": "AutoRec",
+      "ndcg_difference": 0.003625571909069755,
+      "ci_low": 0.0011254815054136471,
+      "ci_high": 0.006383494137664655,
+      "bootstrap_resamples": 500
+    },
+    {
+      "reference": "GRU",
+      "ndcg_difference": 0.0026960748594001822,
+      "ci_low": 0.0002738501670321742,
+      "ci_high": 0.005329940663668829,
+      "bootstrap_resamples": 500
+    },
+    {
+      "reference": "CausalTransformer",
+      "ndcg_difference": 0.003342459420064753,
+      "ci_low": 0.0008291455091261518,
+      "ci_high": 0.005588561215922172,
+      "bootstrap_resamples": 500
+    },
+    {
+      "reference": "LightGCN",
+      "ndcg_difference": 0.003943872415191063,
+      "ci_low": 0.0010383632036807889,
+      "ci_high": 0.006865235706149043,
+      "bootstrap_resamples": 500
+    }
+  ],
+  "seconds": 149.6
+}

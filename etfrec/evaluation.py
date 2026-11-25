@@ -41,6 +41,49 @@ def simple_diversity(rec_list, item_category):
     return 1 - np.mean(sims)
 
 
+def precision_at_k(rec, rel, k):
+    return len(set(rec[:k]) & set(rel)) / k
+
+
+def recall_at_k(rec, rel, k):
+    return 0 if len(rel) == 0 else len(set(rec[:k]) & set(rel)) / len(rel)
+
+
+def reciprocal_rank(rec, rel, k):
+    for i, it in enumerate(rec[:k]):
+        if it in rel:
+            return 1 / (i + 1)
+    return 0
+
+
+def topk_metrics(sel, cands: CandidateBatch, k=K):
+    """[교안 7-2] 행별 Precision@k·Recall@k·RR@k를 row_metrics와 같은 규칙(빈칸은 오답, 정답 수는 후보 필터 전 고정값)으로 계산한다.
+    Precision 분모는 요청한 k(목록이 짧아도), Recall 분모는 행의 전체 정답 수다."""
+    sel = np.asarray(sel, dtype=int)[:, :k]
+    valid = (sel >= 0) & (sel < cands.L); s0 = np.where(valid, sel, 0)
+    valid &= np.take_along_axis(cands.valid, s0, 1)
+    gains = np.take_along_axis(cands.rel, s0, 1) & valid
+    hits = gains.sum(1).astype(float)
+    nrel = cands.rel.sum(1) if cands.full_relevant_count is None else np.asarray(cands.full_relevant_count)
+    recall = np.divide(hits, nrel, out=np.zeros_like(hits), where=np.asarray(nrel) > 0)
+    first = np.where(gains.any(1), gains.argmax(1) + 1, 0)
+    rr = np.divide(1.0, first, out=np.zeros(len(first)), where=first > 0)
+    return hits / k, recall, rr
+
+
+def exposure_stats(items, n_pool: int) -> dict:
+    """[교안 7-3] 추천 노출 분석: 커버리지(노출된 서로 다른 단원 / 후보 단원 수)와 노출 집중도(지니 계수, 0 = 고르게, 1 = 한 단원에 몰림)."""
+    shown = np.asarray(items)[np.asarray(items) >= 0]
+    if shown.size == 0:
+        return dict(coverage=0.0, exposure_gini=0.0, top1_share=0.0)
+    counts = np.sort(np.bincount(shown))
+    counts = counts[counts > 0].astype(float)
+    full = np.r_[np.zeros(max(int(n_pool) - len(counts), 0)), counts]      # 한 번도 노출되지 않은 후보 단원도 0으로 포함
+    n = len(full)
+    gini = float((2 * np.arange(1, n + 1) - n - 1) @ full / (n * full.sum())) if n > 1 else 0.0
+    return dict(coverage=float(len(counts) / max(int(n_pool), 1)), exposure_gini=gini, top1_share=float(counts.max() / shown.size))
+
+
 # ---------- 후보 생성·가드레일 ----------
 def candidate_items(und_row: np.ndarray, level: int, catalog: Catalog, guard: GuardrailConfig) -> np.ndarray:
     """통과하지 않은 단원 가운데 추정 수준 + block_gap 미만인 단원(평가 라벨은 읽지 않는다)."""

@@ -14,6 +14,7 @@
 | `Dockerfile`, `docker-compose.yml`, `render.yaml`, `deploy/` | 서버 배포: 앱 컨테이너(첫 실행 자동 준비) + Caddy(HTTPS) 또는 Render, 데스크탑 실행 파일(`deploy/desktop/`, `etfrec/desktop.py`) |
 | `docs/pilot/`, `scripts/expert_review_packet.py` | 11월 파일럿 운영 안내, 교육 검토자 평가지(사례 15개), 학습 콘텐츠 검수지(단원 66개)와 요약 도구 |
 | `etfrec/factor_models.py` | torch 없이 쓰는 MF(ALS·BPR)·MLP NumPy 구현(표 9의 MF·MLP 행) |
+| `etfrec/course_models.py`, `scripts/course_models_comparison.py` | 강의 10~14주차 모델(NeuMF·AutoRec·GRU·Causal Transformer·LightGCN)과 같은 조건 비교(아래 ‘강의 1~14주차 반영’, 결과 `results/course_models/`) |
 | `scripts/reproduce_report.py` | 보고서 수치를 한 번에 재현(아래 스크립트를 모두 실행) |
 | `scripts/purpose_stage_evaluation.py` | 표 9: 같은 후보·선수 필터에서 NDCG@5와 목적·현재 단계 정합률 |
 | `scripts/goal_stage_evaluation.py` | 4.3절: 공통 기초 이수를 가정한 다음 단계의 정합률 |
@@ -118,6 +119,61 @@ python scripts/reproduce_extensions.py      # 이 부분만 다시 실행: 약 6
 - 생성기가 목적을 쓰지 않아도 운영안의 NDCG는 전체 인기보다 높았다. 차이의 크기는 생성 가정에 따라 달라진다.
 - 1위는 세 조건 모두 인구통계 집단 인기를 쓰는 검증 선택 규칙이다. 생성기가 인구통계 효과를 넣어 자료를 만들기 때문으로 보인다. 운영안은 인구통계 배제 요건 때문에 이 규칙을 쓰지 않는다.
 - 정합률은 로드맵 기준이라 생성기 설정과 거의 무관하다.
+
+## 강의 1~14주차 반영
+
+강의 자료(1~7·9~14주차 교안과 실습 코드)를 주차별로 대조해 이 서비스에 맞는 것을 옮겼다.
+
+| 주차 | 강의 내용 | 반영 위치 |
+| --- | --- | --- |
+| 1 | 금융 추천시스템, ETF 데이터, 행동 점수 | 행동 점수(조회 1·완료 2·통과·저장 3) `etfrec/data.py`, ETF 시세 연결 `etfrec/sources/` |
+| 2 | User–Item 행렬, 명시·암묵 피드백, 신뢰도 1+α·r, 로그 정제·시간 분할 | `etfrec/features.py`(반응·신뢰도 행렬), `factor_models.implicit_als`, 주 단위 검증·시험 분할 |
+| 3 | 인기·규칙·개인화 인기 혼합 | 비교 기법 POP·RULE·PERS(`etfrec/zoo.py`), 운영안 목적 단계 규칙 |
+| 4 | 아이템 특징, TF-IDF, 사용자 프로필 | 단원 설명 TF-IDF(`etfrec/catalog.py`), 콘텐츠 기법 |
+| 5 | 사용자·아이템 CF, 유사도 축소 | UCF·ICF, `signals.shrink_similarity`, CF 혼합 |
+| 6 | 행렬분해, 손실, 임베딩 | MF·BPR MF(`etfrec/neural.py`, `factor_models.py`) |
+| 7 | 7-2 Hit·NDCG·Precision·Recall·MRR, 7-3 다양성·커버리지·노출 분석 | `etfrec/evaluation.py`(`topk_metrics`·`exposure_stats` 추가). 7-1 MAE·RMSE는 평점 예측이 아니라 Top-K 추천이라 쓰지 않는다 |
+| 9 | 임베딩 + MLP, BCE | 9주차 MLP 구조(`neural.py`, `factor_models.PairMLP`) |
+| 10 | NeuMF(GMF + MLP), 음성 표본, BCE와 BPR | `course_models.neumf` |
+| 11 | AutoRec, implicit 마스크 BCE, 입력 손상(노이즈 제거) | `course_models.autorec` |
+| 12 | RNN·GRU 순차 추천 | `course_models.sequence_model(kind="gru")`: 학습 시도 또는 퀴즈 통과 순서로 다음 단원 |
+| 13 | Causal Transformer 순차 추천 | `course_models.sequence_model(kind="transformer")` |
+| 14 | 14-2 그래프 추천(LightGCN) | `course_models.lightgcn` |
+
+옮기지 않은 것과 이유:
+- 14-1 시간 맥락: 운영 기록에는 시간대가 있지만, 모의 데이터에는 시간대에 따른 반응 차이가 없어 효과를 검증할 수 없다. 파일럿 기록으로 다시 본다.
+- 14-3 멀티모달: 단원에 이미지·영상 특징이 없다. 새 단원·새 학습자 콜드스타트는 TF-IDF 콘텐츠 점수가 맡는다.
+- 11-3 VAE, 12-3 SSM, 13-3 BERT4Rec: 같은 주차의 기본 모델(AutoRec·GRU·Causal Transformer)보다 자료(단원 66개, 학습자당 기록 약 5개)에 비해 크다.
+- 강의 10-2 예제는 음성 표본에서 검증·시험 정답을 빼 미래 정보가 섞인다. 여기서는 학습 기간의 양성만 뺀다.
+
+**같은 조건 비교(seed 42, 15,000명).** 보고서 표 9와 같은 후보·수준·선수 필터·정답으로 평가했다.
+- 설정은 2주차 검증 NDCG@5로 고르고, 0~2주 자료로 다시 학습해 3주차에서 평가했다.
+- 순차 모델의 학습 순서도 평가 주 이전 기록만 쓴다.
+- 평가 사용자는 6,544명이다(다음 주 정답이 있는 사용자 3,542명).
+- 운영 정책은 바꾸지 않았다.
+
+```bash
+python scripts/course_models_comparison.py --bundle runs/seed42 --out runs/course_models_seed42   # torch 필요, 약 3분
+```
+
+| 방법 | NDCG@5 | Hit@5 | Precision@5 | Recall@5 | MRR@5 | 커버리지 | 노출 지니 | 운영안 − 방법 NDCG [95% 구간] |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 목적 단계 규칙(운영안) | 0.1031 | 0.1918 | 0.0427 | 0.1368 | 0.1127 | 0.939 | 0.841 | — |
+| 전체 인기(3주차) | 0.1006 | 0.1863 | 0.0413 | 0.1347 | 0.1094 | 0.864 | 0.876 | +0.0024 [+0.0004, +0.0042] |
+| 아이템 CF(5주차) | 0.0989 | 0.1890 | 0.0421 | 0.1360 | 0.1058 | 0.924 | 0.865 | +0.0041 [+0.0017, +0.0066] |
+| NeuMF·BCE(10주차) | 0.1001 | 0.1873 | 0.0415 | 0.1349 | 0.1080 | 0.939 | 0.871 | +0.0030 [+0.0009, +0.0052] |
+| NeuMF·BPR(10주차) | 0.1017 | 0.1877 | 0.0417 | 0.1352 | 0.1105 | 0.939 | 0.871 | +0.0014 [−0.0008, +0.0034] |
+| AutoRec(11주차) | 0.0994 | 0.1906 | 0.0425 | 0.1366 | 0.1059 | 0.970 | 0.821 | +0.0036 [+0.0011, +0.0064] |
+| GRU 순차(12주차) | 0.1004 | 0.1922 | 0.0426 | 0.1373 | 0.1081 | 0.955 | 0.843 | +0.0027 [+0.0003, +0.0053] |
+| Causal Transformer(13주차) | 0.0997 | 0.1901 | 0.0424 | 0.1361 | 0.1073 | 0.955 | 0.842 | +0.0033 [+0.0008, +0.0056] |
+| LightGCN(14주차) | 0.0991 | 0.1901 | 0.0424 | 0.1357 | 0.1062 | 0.970 | 0.838 | +0.0039 [+0.0010, +0.0069] |
+
+- 운영안은 딥러닝 모델 6개 가운데 5개보다 NDCG@5가 높고 구간이 0을 포함하지 않는다. NeuMF·BPR과의 차이는 구간이 0을 포함해 우열을 가릴 수 없다.
+- Hit@5와 Recall@5에서는 GRU 순차 모델이 운영안과 비슷하거나 조금 높다. 학습 순서가 다음 단원 예측에 정보를 준다는 신호지만 차이는 작다.
+- AutoRec·LightGCN은 커버리지가 높고 노출 지니가 낮아 노출이 덜 몰린다(7-3).
+- 모든 기법의 선수 단원 위반율은 0이다(선수 필터를 같은 방식으로 적용).
+- 검증 선택 규칙(인구통계 집단 인기)은 운영안보다 NDCG가 0.0057 높지만, 인구통계 배제 요건 때문에 운영에 쓰지 않는다(위 절 참고).
+- 전체 표와 검증 격자는 `results/course_models/`에 있다.
 
 ## 자동 운영 루프
 
@@ -294,7 +350,7 @@ python scripts/verify_revision.py
 
 torch 없이 FastAPI까지 설치한 환경에서 `pytest`는 176개 통과, 7개 생략이었다(운영 루프 테스트 추가 전 기준). 생략된 것은 torch가 필요한 신경망 테스트 5개, `ETFREC_FULL=1`일 때만 실행하는 전체 규모 재현 1개, 이전 버전 번들이 있어야 하는 비교 1개다.
 `verify_revision.py`는 회귀 테스트 63개 중 61개 통과, torch 테스트 2개 생략이다.
-torch 2.14.1을 설치한 환경(2026-10-26 확인, 운영 루프 테스트 13개·웹 서비스 테스트 12개·콘텐츠 테스트 2개·데스크탑 실행 테스트 8개 포함)에서는 `pytest` 217개 통과·1개 생략(`ETFREC_FULL=1` 전용), `verify_revision.py` 63개 모두 통과였다. torch가 없는 환경보다 torch 테스트 5개와, 보관한 v1 결과(`archive/v2_2026-10-20/bundles/bundle_v1/test_results.csv`)를 노트북 기록과 비교하는 테스트 1개가 더 실행됐다.
+torch 2.14.1을 설치한 환경(2026-10-26 확인, 운영 루프 테스트 13개·웹 서비스 테스트 12개·콘텐츠 테스트 2개·데스크탑 실행 테스트 8개 포함)에서는 `pytest` 217개 통과(2026-11-25에 강의 확장 테스트 9개를 더해 torch 2.15.0에서 226개 통과)·1개 생략(`ETFREC_FULL=1` 전용), `verify_revision.py` 63개 모두 통과였다. torch가 없는 환경보다 torch 테스트 5개와, 보관한 v1 결과(`archive/v2_2026-10-20/bundles/bundle_v1/test_results.csv`)를 노트북 기록과 비교하는 테스트 1개가 더 실행됐다.
 
 ## 확인 범위와 한계
 
