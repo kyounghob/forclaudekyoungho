@@ -86,6 +86,17 @@ def test_tailscale_funnel_waits_only_while_tailscale_is_starting(tmp_path):
     assert tailscale_funnel(str(empty), 8000, wait=60, sleep=naps.append) is None and naps == []
 
 
+def test_find_tailscale_uses_the_app_bundle_on_mac(tmp_path, monkeypatch):
+    import etfrec.desktop as desktop
+    app = tmp_path / "Tailscale.app" / "Contents" / "MacOS" / "Tailscale"   # 맥 앱 안의 CLI(PATH에 없어도 찾는다: launchd의 짧은 PATH 대비)
+    app.parent.mkdir(parents=True); app.write_text("", encoding="utf-8")
+    assert desktop.TAILSCALE_PATHS["darwin"] == ("/Applications/Tailscale.app/Contents/MacOS/Tailscale",)
+    monkeypatch.setenv("PATH", str(tmp_path / "빈 폴더"))
+    monkeypatch.setattr(desktop.sys, "platform", "darwin")
+    monkeypatch.setitem(desktop.TAILSCALE_PATHS, "darwin", (str(app),))
+    assert find_tailscale() == str(app)
+
+
 def test_invite_code(tmp_path, monkeypatch):
     monkeypatch.delenv("ETFREC_INVITE_CODE", raising=False)
     assert invite_code(str(tmp_path)) is None
