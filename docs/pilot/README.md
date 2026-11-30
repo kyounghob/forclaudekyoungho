@@ -53,7 +53,7 @@
   - 관리자 비밀번호와 초대 코드를 입력한다.
   - 첫 배포 때 번들 학습, 운영 등록부, 관리자 계정이 자동으로 준비된다.
   - 디스크가 필요해 starter 플랜(유료)을 쓴다.
-- **내 컴퓨터(데스크탑)**: [`desktop.md`](desktop.md)를 따른다.
+- **내 컴퓨터(데스크탑)**: [`desktop.md`](desktop.md)를 따른다. 맥미니는 처음 쓰는 사람용 [`mac.md`](mac.md).
   - `deploy/desktop/start-windows.bat`(맥은 `start-mac.command`)을 더블클릭하면 서버와 터널이 함께 켜진다.
   - 멈추면 다시 켜고, 절전을 막고, 매일 백업한다.
   - 주소는 무료 고정 주소(Tailscale Funnel)로 연다. 도메인을 살 필요가 없다. 임시 주소(trycloudflare)는 다시 켤 때마다 바뀌어 잠깐 시험할 때만 쓴다.

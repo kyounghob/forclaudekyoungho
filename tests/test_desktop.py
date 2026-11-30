@@ -68,6 +68,24 @@ def test_tailscale_funnel_reads_serve_status(tmp_path):
     assert tailscale_funnel(str(broken), 8000) is None and tailscale_funnel(str(tmp_path / "없음"), 8000) is None
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="가짜 tailscale 명령을 셸 스크립트로 만든다")
+def test_tailscale_funnel_waits_only_while_tailscale_is_starting(tmp_path):
+    payload = json.dumps({"Web": {"mac.tail1.ts.net:443": {"Handlers": {"/": {"Proxy": "http://127.0.0.1:8000"}}}},
+                          "AllowFunnel": {"mac.tail1.ts.net:443": True}})
+    count = tmp_path / "calls"
+    late = tmp_path / "late"                                                # 처음 두 번은 연결 실패(로그인 직후 Tailscale이 켜지는 중)
+    late.write_text(f"#!/bin/sh\necho x >> '{count}'\n[ $(wc -l < '{count}') -le 2 ] && exit 1\nprintf '%s\\n' '{payload}'\n",
+                    encoding="utf-8")
+    late.chmod(0o755)
+    naps, logs = [], []
+    assert tailscale_funnel(str(late), 8000, wait=60, log=logs.append, sleep=naps.append) == "https://mac.tail1.ts.net"
+    assert len(naps) == 2 and "기다립니다" in logs[0]
+    empty = tmp_path / "empty"                                              # 연결됐지만 Funnel 없음: 기다리지 않는다
+    empty.write_text("#!/bin/sh\necho '{}'\n", encoding="utf-8"); empty.chmod(0o755)
+    naps.clear()
+    assert tailscale_funnel(str(empty), 8000, wait=60, sleep=naps.append) is None and naps == []
+
+
 def test_invite_code(tmp_path, monkeypatch):
     monkeypatch.delenv("ETFREC_INVITE_CODE", raising=False)
     assert invite_code(str(tmp_path)) is None

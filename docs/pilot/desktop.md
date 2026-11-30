@@ -9,6 +9,8 @@
 
 24시간 켜 둘 자신이 없으면 Render 배포(저장소 README)가 더 안정적이다.
 
+**맥(맥미니)을 처음 쓴다면** 설치 파일 받기부터 자동 시작까지 순서대로 적은 [`mac.md`](mac.md)를 따른다.
+
 ## 1. 준비물 (이번 주에 한 번)
 
 | 항목 | 윈도우 | 맥 |
@@ -88,6 +90,7 @@ Funnel은 참가자 브라우저와 내 컴퓨터 사이를 끝까지 암호화�
   - 윈도우: Win+R → `shell:startup` 입력 → 열린 폴더에 `start-windows.bat`의 바로 가기를 만든다. 바로 가기 속성의 대상 끝에 ` --no-prompt`를 붙인다. 로그인할 때 켜지므로 재부팅 뒤 한 번 로그인해야 한다. Tailscale은 따로 등록하지 않아도 스스로 켜지고, Funnel 설정도 남아 있다.
   - 맥: 저장소 폴더의 터미널에서 다음을 실행한다. 로그인할 때 켜지고 꺼지면 다시 켜진다.
     ```bash
+    mkdir -p ~/Library/LaunchAgents
     sed "s#REPO_PATH#$(pwd)#g" deploy/desktop/com.etfrec.pilot.plist > ~/Library/LaunchAgents/com.etfrec.pilot.plist
     launchctl load ~/Library/LaunchAgents/com.etfrec.pilot.plist
     ```

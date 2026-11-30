@@ -31,6 +31,7 @@ from datetime import datetime
 QUICK_URL_RE = re.compile(r"https://[a-z0-9-]+\.trycloudflare\.com")
 HEALTH_EVERY = 60          # 초
 HEALTH_FAILS = 3           # 연속 실패 횟수 → 서버 재시작
+TAILSCALE_WAIT = 60        # 초: 시작할 때 Tailscale 연결을 기다리는 최대 시간
 
 
 def _setting(desktop_dir: str, env_name: str, file_name: str):
@@ -105,15 +106,34 @@ def funnel_address(serve_config, port: int):
     return None
 
 
-def tailscale_funnel(tailscale, port: int):
-    """Funnel이 이 포트로 켜져 있으면 고정 공개 주소. Tailscale은 윈도우 서비스·맥 앱으로 따로 돌아 실행 도우미가 켜고 끄지 않는다."""
-    if not tailscale:
-        return None
+def tailscale_status(tailscale):
+    """`tailscale serve status --json`의 설정(dict). Tailscale에 연결하지 못하면(아직 켜지는 중, 로그아웃 등) None."""
     try:
         out = subprocess.run([tailscale, "serve", "status", "--json"], capture_output=True, text=True, encoding="utf-8",
                              errors="replace", timeout=15)
-        return funnel_address(json.loads(out.stdout or "null"), port)
-    except (OSError, subprocess.SubprocessError, ValueError, AttributeError):
+        if out.returncode != 0:
+            return None
+        return json.loads(out.stdout or "null") or {}
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return None
+
+
+def tailscale_funnel(tailscale, port: int, wait: float = 0, log=None, sleep=time.sleep):
+    """Funnel이 이 포트로 켜져 있으면 고정 공개 주소. Tailscale은 윈도우 서비스·맥 앱으로 따로 돌아 실행 도우미가 켜고 끄지 않는다.
+    wait초 동안은 Tailscale에 연결될 때까지 기다린다(맥은 로그인하면 Tailscale 앱과 이 서버가 함께 켜져 순서가 엇갈릴 수 있다).
+    연결은 됐는데 Funnel이 없으면 기다리지 않는다."""
+    if not tailscale:
+        return None
+    deadline = time.time() + wait
+    cfg = tailscale_status(tailscale)
+    if cfg is None and wait > 0 and log:
+        log(f"Tailscale에 아직 연결되지 않아 최대 {wait:.0f}초 기다립니다")
+    while cfg is None and time.time() < deadline:
+        sleep(5)
+        cfg = tailscale_status(tailscale)
+    try:
+        return funnel_address(cfg, port) if cfg is not None else None
+    except (ValueError, AttributeError):
         return None
 
 
@@ -332,7 +352,8 @@ def run_desktop(a, store_factory, bootstrap) -> int:
     token = tunnel_token(desktop_dir)
     funnel = None
     if a.tunnel == "tailscale" or (a.tunnel == "auto" and not (cloudflared and token)):
-        funnel = tailscale_funnel(find_tailscale(getattr(a, "tailscale", None) or os.environ.get("ETFREC_TAILSCALE") or None), a.port)
+        funnel = tailscale_funnel(find_tailscale(getattr(a, "tailscale", None) or os.environ.get("ETFREC_TAILSCALE") or None), a.port,
+                                  wait=TAILSCALE_WAIT, log=log)
     mode = tunnel_mode(a.tunnel, token, cloudflared, funnel)
     if port_in_use(a.port):
         raise ValueError(f"포트 {a.port}을(를) 이미 다른 프로그램이 쓰고 있습니다. 이전에 켠 서버가 남아 있으면 끄고(작업 관리자·활동 모니터에서 python) "
