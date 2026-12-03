@@ -3,6 +3,7 @@
   "quick": false,
   "evaluation_users": 6544,
   "positive_target_users": 3542,
+  "rows_with_more_than_k_candidates": 2160,
   "selected": {
     "NeuMF_BCE": {
       "params": {
@@ -20,6 +21,24 @@
       },
       "validation_ndcg": 0.10989123011101835
     },
+    "GMF": {
+      "params": {
+        "dim": 8,
+        "epochs": 8,
+        "loss": "bce",
+        "mode": "gmf"
+      },
+      "validation_ndcg": 0.09841350090609778
+    },
+    "MLP_CF": {
+      "params": {
+        "dim": 16,
+        "epochs": 4,
+        "loss": "bce",
+        "mode": "mlp"
+      },
+      "validation_ndcg": 0.1097511750354135
+    },
     "AutoRec": {
       "params": {
         "hidden": 32,
@@ -28,12 +47,50 @@
       },
       "validation_ndcg": 0.10489655156740292
     },
+    "AutoRec_PosOnly": {
+      "params": {
+        "hidden": 32,
+        "epochs": 80,
+        "neg_ratio": 0
+      },
+      "validation_ndcg": 0.10599377918962172
+    },
+    "VAE": {
+      "params": {
+        "hidden": 16,
+        "latent": 5,
+        "beta": 0.1,
+        "epochs": 200
+      },
+      "validation_ndcg": 0.11047109365901225
+    },
+    "RNN": {
+      "params": {
+        "seq": "attempt",
+        "epochs": 3
+      },
+      "validation_ndcg": 0.10715875300774078
+    },
+    "LSTM": {
+      "params": {
+        "seq": "attempt",
+        "epochs": 3
+      },
+      "validation_ndcg": 0.10699082060166225
+    },
     "GRU": {
       "params": {
         "seq": "attempt",
         "epochs": 3
       },
       "validation_ndcg": 0.10880951178968895
+    },
+    "SSM": {
+      "params": {
+        "seq": "attempt",
+        "epochs": 6
+      },
+      "validation_ndcg": 0.10651252213804614
     },
     "CausalTransformer": {
       "params": {
@@ -42,23 +99,70 @@
       },
       "validation_ndcg": 0.10734546023096202
     },
+    "BERT4Rec": {
+      "params": {
+        "seq": "attempt",
+        "epochs": 6
+      },
+      "validation_ndcg": 0.1060907419478297
+    },
+    "Context_ID": {
+      "params": {
+        "dim": 16,
+        "epochs": 2
+      },
+      "validation_ndcg": 0.10913258132189922
+    },
+    "Context_Gate": {
+      "params": {
+        "dim": 16,
+        "epochs": 4
+      },
+      "validation_ndcg": 0.10809966904784503
+    },
     "LightGCN": {
       "params": {
         "layers": 2,
         "epochs": 10
       },
       "validation_ndcg": 0.10662959632982826
+    },
+    "MM_ID": {
+      "params": {
+        "dim": 24,
+        "epochs": 10
+      },
+      "validation_ndcg": 0.10267821635274559
+    },
+    "MM_Gate": {
+      "params": {
+        "dim": 24,
+        "epochs": 10
+      },
+      "validation_ndcg": 0.1048544473051235
     }
   },
   "grids": {
     "NeuMF_BCE": 4,
     "NeuMF_BPR": 4,
+    "GMF": 4,
+    "MLP_CF": 4,
     "AutoRec": 4,
+    "AutoRec_PosOnly": 4,
+    "VAE": 4,
+    "RNN": 4,
+    "LSTM": 4,
     "GRU": 4,
+    "SSM": 4,
     "CausalTransformer": 4,
-    "LightGCN": 4
+    "BERT4Rec": 4,
+    "Context_ID": 2,
+    "Context_Gate": 2,
+    "LightGCN": 4,
+    "MM_ID": 2,
+    "MM_Gate": 2
   },
-  "protocol": "same candidates, level/prerequisite post-filter, fixed targets and IDCG as Table 9; settings chosen on week-2 validation NDCG@5; refit on weeks 0-2; tested on week 3; sequences use only records before the cutoff",
+  "protocol": "same candidates, level/prerequisite post-filter, fixed targets and IDCG as Table 9; settings chosen on week-2 validation NDCG@5; refit on weeks 0-2; tested on week 3; sequences and context rows use only records before the cutoff",
   "model_audit": [
     {
       "family": "NeuMF_BCE",
@@ -83,6 +187,28 @@
       "final_loss": 0.5987318754196167
     },
     {
+      "family": "GMF",
+      "model": "GMF",
+      "lecture": "10-1",
+      "dim": 8,
+      "epochs": 8,
+      "negatives": 3,
+      "loss": "bce",
+      "positives": 76925,
+      "final_loss": 0.5568199753761292
+    },
+    {
+      "family": "MLP_CF",
+      "model": "MLP_CF",
+      "lecture": "10-1",
+      "dim": 16,
+      "epochs": 4,
+      "negatives": 3,
+      "loss": "bce",
+      "positives": 76925,
+      "final_loss": 0.478087842464447
+    },
+    {
       "family": "AutoRec",
       "model": "AutoRec",
       "lecture": "11-1·11-2·11-3",
@@ -91,6 +217,49 @@
       "negative_ratio": 2,
       "corruption": 0.2,
       "final_loss": 0.30521392822265625
+    },
+    {
+      "family": "AutoRec_PosOnly",
+      "model": "AutoRec",
+      "lecture": "11-1·11-2·11-3",
+      "hidden": 32,
+      "epochs": 80,
+      "negative_ratio": 0,
+      "corruption": 0.0,
+      "final_loss": 0.0005678960587829351
+    },
+    {
+      "family": "VAE",
+      "model": "VAE",
+      "lecture": "11-3",
+      "hidden": 16,
+      "latent": 5,
+      "beta": 0.1,
+      "epochs": 200,
+      "negative_ratio": 2,
+      "final_loss": 0.5859212875366211
+    },
+    {
+      "family": "RNN",
+      "model": "RNN",
+      "lecture": "12-2",
+      "dim": 32,
+      "epochs": 3,
+      "max_len": 20,
+      "training_prefixes": 71621,
+      "users_with_history": 11769,
+      "final_loss": 3.876063346862793
+    },
+    {
+      "family": "LSTM",
+      "model": "LSTM",
+      "lecture": "12-2",
+      "dim": 32,
+      "epochs": 3,
+      "max_len": 20,
+      "training_prefixes": 71621,
+      "users_with_history": 11769,
+      "final_loss": 3.8466145992279053
     },
     {
       "family": "GRU",
@@ -104,6 +273,17 @@
       "final_loss": 3.8494367599487305
     },
     {
+      "family": "SSM",
+      "model": "SelectiveSSM",
+      "lecture": "12-3",
+      "dim": 32,
+      "epochs": 6,
+      "max_len": 20,
+      "training_prefixes": 71621,
+      "users_with_history": 11769,
+      "final_loss": 3.8860044479370117
+    },
+    {
       "family": "CausalTransformer",
       "model": "CausalTransformer",
       "lecture": "13-2",
@@ -115,6 +295,38 @@
       "final_loss": 3.884654998779297
     },
     {
+      "family": "BERT4Rec",
+      "model": "BERT4Rec",
+      "lecture": "13-3",
+      "dim": 32,
+      "epochs": 6,
+      "max_len": 20,
+      "training_prefixes": 70137,
+      "users_with_history": 11769,
+      "final_loss": 3.749483346939087
+    },
+    {
+      "family": "Context_ID",
+      "model": "IDOnly",
+      "lecture": "14-1",
+      "dim": 16,
+      "epochs": 2,
+      "negatives": 3,
+      "training_rows": 81166,
+      "final_loss": 0.5033314824104309
+    },
+    {
+      "family": "Context_Gate",
+      "model": "ContextGate",
+      "lecture": "14-1",
+      "dim": 16,
+      "epochs": 4,
+      "negatives": 3,
+      "training_rows": 81166,
+      "final_loss": 0.5134343504905701,
+      "top5_changes_with_hour_band": 0.5255333333333333
+    },
+    {
       "family": "LightGCN",
       "model": "LightGCN",
       "lecture": "14-2",
@@ -124,6 +336,31 @@
       "reg": 0.0001,
       "positives": 76925,
       "final_loss": 0.2911392152309418
+    },
+    {
+      "family": "MM_ID",
+      "model": "IDOnly",
+      "lecture": "14-3",
+      "dim": 24,
+      "epochs": 10,
+      "positives": 76925,
+      "cold_items": 0,
+      "final_loss": 0.17063277959823608
+    },
+    {
+      "family": "MM_Gate",
+      "model": "Multimodal",
+      "lecture": "14-3",
+      "dim": 24,
+      "epochs": 10,
+      "positives": 76925,
+      "cold_items": 0,
+      "final_loss": 0.38020870089530945,
+      "gate_warm": [
+        0.1734541952610016,
+        0.44928646087646484,
+        0.3772592842578888
+      ]
     }
   ],
   "methods": [
@@ -145,7 +382,8 @@
       "short_list_rate": 0.5200183374083129,
       "prerequisite_violation_rate": 0.0,
       "stage_alignment_common_core": 0.6340216794731065,
-      "stage_alignment_after_common_core": 0.5332212713936431
+      "stage_alignment_after_common_core": 0.5332212713936431,
+      "overlap_with_popularity": 0.8068518518518519
     },
     {
       "method": "GlobalPopularity",
@@ -165,7 +403,8 @@
       "short_list_rate": 0.5200183374083129,
       "prerequisite_violation_rate": 0.0,
       "stage_alignment_common_core": 0.637692096597146,
-      "stage_alignment_after_common_core": 0.38957823960880195
+      "stage_alignment_after_common_core": 0.38957823960880195,
+      "overlap_with_popularity": 0.9987037037037036
     },
     {
       "method": "BehaviourGroupPopularity",
@@ -185,7 +424,8 @@
       "short_list_rate": 0.5200183374083129,
       "prerequisite_violation_rate": 0.0,
       "stage_alignment_common_core": 0.637726399560922,
-      "stage_alignment_after_common_core": 0.38383251833740833
+      "stage_alignment_after_common_core": 0.38383251833740833,
+      "overlap_with_popularity": 0.9812962962962962
     },
     {
       "method": "Content",
@@ -205,7 +445,8 @@
       "short_list_rate": 0.5200183374083129,
       "prerequisite_violation_rate": 0.0,
       "stage_alignment_common_core": 0.5667878704720087,
-      "stage_alignment_after_common_core": 0.22860635696821516
+      "stage_alignment_after_common_core": 0.22860635696821516,
+      "overlap_with_popularity": 0.6425925925925926
     },
     {
       "method": "UserCFPure",
@@ -225,7 +466,8 @@
       "short_list_rate": 0.5200183374083129,
       "prerequisite_violation_rate": 0.0,
       "stage_alignment_common_core": 0.6281558726673985,
-      "stage_alignment_after_common_core": 0.30430929095354525
+      "stage_alignment_after_common_core": 0.30430929095354525,
+      "overlap_with_popularity": 0.8525925925925926
     },
     {
       "method": "ItemCF",
@@ -245,7 +487,8 @@
       "short_list_rate": 0.5200183374083129,
       "prerequisite_violation_rate": 0.0,
       "stage_alignment_common_core": 0.6380694291986828,
-      "stage_alignment_after_common_core": 0.34070904645476774
+      "stage_alignment_after_common_core": 0.34070904645476774,
+      "overlap_with_popularity": 0.9349074074074074
     },
     {
       "method": "LegacyValidatedRule",
@@ -265,7 +508,8 @@
       "short_list_rate": 0.5200183374083129,
       "prerequisite_violation_rate": 0.0,
       "stage_alignment_common_core": 0.615257958287596,
-      "stage_alignment_after_common_core": 0.28150977995110027
+      "stage_alignment_after_common_core": 0.28150977995110027,
+      "overlap_with_popularity": 0.7537037037037037
     },
     {
       "method": "NeuMF_BCE",
@@ -285,7 +529,8 @@
       "short_list_rate": 0.5200183374083129,
       "prerequisite_violation_rate": 0.0,
       "stage_alignment_common_core": 0.6398531833150384,
-      "stage_alignment_after_common_core": 0.3889058679706601
+      "stage_alignment_after_common_core": 0.3889058679706601,
+      "overlap_with_popularity": 0.9725925925925927
     },
     {
       "method": "NeuMF_BPR",
@@ -305,7 +550,50 @@
       "short_list_rate": 0.5200183374083129,
       "prerequisite_violation_rate": 0.0,
       "stage_alignment_common_core": 0.6412596048298573,
-      "stage_alignment_after_common_core": 0.38759168704156477
+      "stage_alignment_after_common_core": 0.38759168704156477,
+      "overlap_with_popularity": 0.9637962962962964
+    },
+    {
+      "method": "GMF",
+      "label": "GMF 단독(10-1)",
+      "selected_params": "{\"dim\": 8, \"epochs\": 8, \"loss\": \"bce\", \"mode\": \"gmf\"}",
+      "validation_ndcg": 0.09841350090609778,
+      "ndcg": 0.09043761009222494,
+      "ndcg_positive_target_users": 0.16708744224831168,
+      "hit": 0.18047066014669927,
+      "precision": 0.0397921760391198,
+      "recall": 0.12792561706834324,
+      "mrr": 0.09627903422982885,
+      "diversity": 0.9983801955990219,
+      "coverage": 0.9848484848484849,
+      "exposure_gini": 0.8093441273326015,
+      "top1_exposure_share": 0.19617864983534578,
+      "short_list_rate": 0.5200183374083129,
+      "prerequisite_violation_rate": 0.0,
+      "stage_alignment_common_core": 0.5781421514818881,
+      "stage_alignment_after_common_core": 0.2409841075794621,
+      "overlap_with_popularity": 0.6942592592592592
+    },
+    {
+      "method": "MLP_CF",
+      "label": "MLP 단독(10-1)",
+      "selected_params": "{\"dim\": 16, \"epochs\": 4, \"loss\": \"bce\", \"mode\": \"mlp\"}",
+      "validation_ndcg": 0.1097511750354135,
+      "ndcg": 0.10124450066715819,
+      "ndcg_positive_target_users": 0.18705364550137865,
+      "hit": 0.18704156479217604,
+      "precision": 0.04150366748166259,
+      "recall": 0.1348785510536733,
+      "mrr": 0.1097111858190709,
+      "diversity": 0.9992359413202934,
+      "coverage": 0.9393939393939394,
+      "exposure_gini": 0.8711216861258024,
+      "top1_exposure_share": 0.21038007683863885,
+      "short_list_rate": 0.5200183374083129,
+      "prerequisite_violation_rate": 0.0,
+      "stage_alignment_common_core": 0.6409851811196488,
+      "stage_alignment_after_common_core": 0.38896699266503665,
+      "overlap_with_popularity": 0.9727777777777777
     },
     {
       "method": "AutoRec",
@@ -325,7 +613,92 @@
       "short_list_rate": 0.5200183374083129,
       "prerequisite_violation_rate": 0.0,
       "stage_alignment_common_core": 0.609872392974753,
-      "stage_alignment_after_common_core": 0.29177872860635695
+      "stage_alignment_after_common_core": 0.29177872860635695,
+      "overlap_with_popularity": 0.7573148148148148
+    },
+    {
+      "method": "AutoRec_PosOnly",
+      "label": "AutoRec 양성만(11-2)",
+      "selected_params": "{\"hidden\": 32, \"epochs\": 80, \"neg_ratio\": 0}",
+      "validation_ndcg": 0.10599377918962172,
+      "ndcg": 0.09646503062137489,
+      "ndcg_positive_target_users": 0.17822336543937808,
+      "hit": 0.18092909535452323,
+      "precision": 0.03991442542787286,
+      "recall": 0.12943954476656186,
+      "mrr": 0.10520578647106765,
+      "diversity": 0.9989761613691932,
+      "coverage": 0.9696969696969697,
+      "exposure_gini": 0.8646010045570968,
+      "top1_exposure_share": 0.20948819978046104,
+      "short_list_rate": 0.5200183374083129,
+      "prerequisite_violation_rate": 0.0,
+      "stage_alignment_common_core": 0.60448682766191,
+      "stage_alignment_after_common_core": 0.3585574572127139,
+      "overlap_with_popularity": 0.8239814814814813
+    },
+    {
+      "method": "VAE",
+      "label": "VAE(11-3)",
+      "selected_params": "{\"hidden\": 16, \"latent\": 5, \"beta\": 0.1, \"epochs\": 200}",
+      "validation_ndcg": 0.11047109365901225,
+      "ndcg": 0.10198002128431066,
+      "ndcg_positive_target_users": 0.18841255202838197,
+      "hit": 0.18811124694376527,
+      "precision": 0.04171760391198044,
+      "recall": 0.1356247816975201,
+      "mrr": 0.11123675631621843,
+      "diversity": 0.9990831295843521,
+      "coverage": 0.9393939393939394,
+      "exposure_gini": 0.8662984815221368,
+      "top1_exposure_share": 0.20852771679473106,
+      "short_list_rate": 0.5200183374083129,
+      "prerequisite_violation_rate": 0.0,
+      "stage_alignment_common_core": 0.6367659165751921,
+      "stage_alignment_after_common_core": 0.38242665036674817,
+      "overlap_with_popularity": 0.9490740740740741
+    },
+    {
+      "method": "RNN",
+      "label": "RNN 순차(12-2)",
+      "selected_params": "{\"seq\": \"attempt\", \"epochs\": 3}",
+      "validation_ndcg": 0.10715875300774078,
+      "ndcg": 0.099482259116933,
+      "ndcg_positive_target_users": 0.18379782712061252,
+      "hit": 0.18856968215158923,
+      "precision": 0.04190097799511003,
+      "recall": 0.13530005675864476,
+      "mrr": 0.10730440097799512,
+      "diversity": 0.9988691931540341,
+      "coverage": 0.9545454545454546,
+      "exposure_gini": 0.8424153028639856,
+      "top1_exposure_share": 0.19978046103183314,
+      "short_list_rate": 0.5200183374083129,
+      "prerequisite_violation_rate": 0.0,
+      "stage_alignment_common_core": 0.6249313940724479,
+      "stage_alignment_after_common_core": 0.3031479217603912,
+      "overlap_with_popularity": 0.8410185185185185
+    },
+    {
+      "method": "LSTM",
+      "label": "LSTM 순차(12-2)",
+      "selected_params": "{\"seq\": \"attempt\", \"epochs\": 3}",
+      "validation_ndcg": 0.10699082060166225,
+      "ndcg": 0.099883304722867,
+      "ndcg_positive_target_users": 0.1845387764275668,
+      "hit": 0.19177872860635697,
+      "precision": 0.04275672371638142,
+      "recall": 0.1374674365467458,
+      "mrr": 0.10726874490627547,
+      "diversity": 0.99885391198044,
+      "coverage": 0.9696969696969697,
+      "exposure_gini": 0.8427167531517147,
+      "top1_exposure_share": 0.20002058177826565,
+      "short_list_rate": 0.5200183374083129,
+      "prerequisite_violation_rate": 0.0,
+      "stage_alignment_common_core": 0.6216040065861691,
+      "stage_alignment_after_common_core": 0.3134168704156479,
+      "overlap_with_popularity": 0.8432407407407407
     },
     {
       "method": "GRU",
@@ -345,7 +718,29 @@
       "short_list_rate": 0.5200183374083129,
       "prerequisite_violation_rate": 0.0,
       "stage_alignment_common_core": 0.6234220636663008,
-      "stage_alignment_after_common_core": 0.3206295843520782
+      "stage_alignment_after_common_core": 0.3206295843520782,
+      "overlap_with_popularity": 0.8481481481481481
+    },
+    {
+      "method": "SSM",
+      "label": "Selective SSM(12-3)",
+      "selected_params": "{\"seq\": \"attempt\", \"epochs\": 6}",
+      "validation_ndcg": 0.10651252213804614,
+      "ndcg": 0.10073050923492986,
+      "ndcg_positive_target_users": 0.1861040238377699,
+      "hit": 0.1928484107579462,
+      "precision": 0.042817848410757954,
+      "recall": 0.13783400279427174,
+      "mrr": 0.10861348818255909,
+      "diversity": 0.9988233496332518,
+      "coverage": 0.9545454545454546,
+      "exposure_gini": 0.8439360675913914,
+      "top1_exposure_share": 0.20255900109769484,
+      "short_list_rate": 0.5200183374083129,
+      "prerequisite_violation_rate": 0.0,
+      "stage_alignment_common_core": 0.6209865532381997,
+      "stage_alignment_after_common_core": 0.3065403422982885,
+      "overlap_with_popularity": 0.851574074074074
     },
     {
       "method": "CausalTransformer",
@@ -365,7 +760,71 @@
       "short_list_rate": 0.5200183374083129,
       "prerequisite_violation_rate": 0.0,
       "stage_alignment_common_core": 0.6175562568605928,
-      "stage_alignment_after_common_core": 0.30681540342298286
+      "stage_alignment_after_common_core": 0.30681540342298286,
+      "overlap_with_popularity": 0.8447222222222222
+    },
+    {
+      "method": "BERT4Rec",
+      "label": "BERT4Rec(13-3)",
+      "selected_params": "{\"seq\": \"attempt\", \"epochs\": 6}",
+      "validation_ndcg": 0.1060907419478297,
+      "ndcg": 0.1011826620163114,
+      "ndcg_positive_target_users": 0.18693939588784353,
+      "hit": 0.19315403422982885,
+      "precision": 0.04306234718826406,
+      "recall": 0.13748271772033996,
+      "mrr": 0.10958638956805214,
+      "diversity": 0.9987469437652812,
+      "coverage": 0.9848484848484849,
+      "exposure_gini": 0.8383405265608888,
+      "top1_exposure_share": 0.20204445664105378,
+      "short_list_rate": 0.5200183374083129,
+      "prerequisite_violation_rate": 0.0,
+      "stage_alignment_common_core": 0.6240395170142701,
+      "stage_alignment_after_common_core": 0.3043704156479218,
+      "overlap_with_popularity": 0.8312037037037037
+    },
+    {
+      "method": "Context_ID",
+      "label": "맥락 비교용 ID 모델(14-1)",
+      "selected_params": "{\"dim\": 16, \"epochs\": 2}",
+      "validation_ndcg": 0.10913258132189922,
+      "ndcg": 0.10011924841726377,
+      "ndcg_positive_target_users": 0.18497469272799946,
+      "hit": 0.18612469437652812,
+      "precision": 0.041320293398533006,
+      "recall": 0.13433606939108161,
+      "mrr": 0.10846067644661776,
+      "diversity": 0.9992359413202934,
+      "coverage": 0.9545454545454546,
+      "exposure_gini": 0.8691757725443235,
+      "top1_exposure_share": 0.208493413830955,
+      "short_list_rate": 0.5200183374083129,
+      "prerequisite_violation_rate": 0.0,
+      "stage_alignment_common_core": 0.6295279912184413,
+      "stage_alignment_after_common_core": 0.3894559902200489,
+      "overlap_with_popularity": 0.9464814814814814
+    },
+    {
+      "method": "Context_Gate",
+      "label": "Context Gate 기기·시간대(14-1)",
+      "selected_params": "{\"dim\": 16, \"epochs\": 4}",
+      "validation_ndcg": 0.10809966904784503,
+      "ndcg": 0.10161635981000557,
+      "ndcg_positive_target_users": 0.18774067154056365,
+      "hit": 0.18994498777506114,
+      "precision": 0.04211491442542788,
+      "recall": 0.13602845936663174,
+      "mrr": 0.11062041564792176,
+      "diversity": 0.9989303178484108,
+      "coverage": 0.9848484848484849,
+      "exposure_gini": 0.8463476698932242,
+      "top1_exposure_share": 0.2009810647639956,
+      "short_list_rate": 0.5200183374083129,
+      "prerequisite_violation_rate": 0.0,
+      "stage_alignment_common_core": 0.6304541712403952,
+      "stage_alignment_after_common_core": 0.30253667481662594,
+      "overlap_with_popularity": 0.8588888888888888
     },
     {
       "method": "LightGCN",
@@ -385,7 +844,50 @@
       "short_list_rate": 0.5200183374083129,
       "prerequisite_violation_rate": 0.0,
       "stage_alignment_common_core": 0.6208150384193194,
-      "stage_alignment_after_common_core": 0.28138753056234717
+      "stage_alignment_after_common_core": 0.28138753056234717,
+      "overlap_with_popularity": 0.8244444444444444
+    },
+    {
+      "method": "MM_ID",
+      "label": "ID 내적(14-3)",
+      "selected_params": "{\"dim\": 24, \"epochs\": 10}",
+      "validation_ndcg": 0.10267821635274559,
+      "ndcg": 0.09633977515418513,
+      "ndcg_positive_target_users": 0.17799195048249222,
+      "hit": 0.1890281173594132,
+      "precision": 0.04196210268948656,
+      "recall": 0.13535335894749098,
+      "mrr": 0.1015306642216789,
+      "diversity": 0.9985635696821517,
+      "coverage": 0.9848484848484849,
+      "exposure_gini": 0.8281379935468849,
+      "top1_exposure_share": 0.19851125137211856,
+      "short_list_rate": 0.5200183374083129,
+      "prerequisite_violation_rate": 0.0,
+      "stage_alignment_common_core": 0.6097351811196488,
+      "stage_alignment_after_common_core": 0.2636002444987775,
+      "overlap_with_popularity": 0.7830555555555556
+    },
+    {
+      "method": "MM_Gate",
+      "label": "다중 모달 ID+설명+메타(14-3)",
+      "selected_params": "{\"dim\": 24, \"epochs\": 10}",
+      "validation_ndcg": 0.1048544473051235,
+      "ndcg": 0.09806368006866918,
+      "ndcg_positive_target_users": 0.1811769402510929,
+      "hit": 0.18994498777506114,
+      "precision": 0.042267726161369194,
+      "recall": 0.13642049423681452,
+      "mrr": 0.10423288508557457,
+      "diversity": 0.9987469437652812,
+      "coverage": 0.9848484848484849,
+      "exposure_gini": 0.8371794232112564,
+      "top1_exposure_share": 0.20266190998902306,
+      "short_list_rate": 0.5200183374083129,
+      "prerequisite_violation_rate": 0.0,
+      "stage_alignment_common_core": 0.6154637760702525,
+      "stage_alignment_after_common_core": 0.2849938875305624,
+      "overlap_with_popularity": 0.8184259259259258
     }
   ],
   "paired_vs_policy": [
@@ -470,6 +972,26 @@
       "bootstrap_resamples": 500
     },
     {
+      "reference": "GMF",
+      "ndcg_difference": 0.012632266679508177,
+      "ci_low": 0.009486681499403203,
+      "ci_high": 0.015791118194049235,
+      "alignment_after_core_difference": 0.29223716381418097,
+      "alignment_after_core_ci_low": 0.287622249388753,
+      "alignment_after_core_ci_high": 0.2973265586797066,
+      "bootstrap_resamples": 500
+    },
+    {
+      "reference": "MLP_CF",
+      "ndcg_difference": 0.001825376104574917,
+      "ci_low": -5.430517360523604e-05,
+      "ci_high": 0.003931410082197292,
+      "alignment_after_core_difference": 0.1442542787286064,
+      "alignment_after_core_ci_low": 0.14136537286063566,
+      "alignment_after_core_ci_high": 0.14725091687041564,
+      "bootstrap_resamples": 500
+    },
+    {
       "reference": "AutoRec",
       "ndcg_difference": 0.003625571909069755,
       "ci_low": 0.0011254815054136471,
@@ -477,6 +999,46 @@
       "alignment_after_core_difference": 0.2414425427872861,
       "alignment_after_core_ci_low": 0.23696439486552562,
       "alignment_after_core_ci_high": 0.24607961491442537,
+      "bootstrap_resamples": 500
+    },
+    {
+      "reference": "AutoRec_PosOnly",
+      "ndcg_difference": 0.006604846150358233,
+      "ci_low": 0.0043501865638722464,
+      "ci_high": 0.008718677543182219,
+      "alignment_after_core_difference": 0.17466381418092913,
+      "alignment_after_core_ci_low": 0.17021622860635693,
+      "alignment_after_core_ci_high": 0.17883633863080683,
+      "bootstrap_resamples": 500
+    },
+    {
+      "reference": "VAE",
+      "ndcg_difference": 0.0010898554874224572,
+      "ci_low": -0.001031040476478688,
+      "ci_high": 0.0031262440109233796,
+      "alignment_after_core_difference": 0.1507946210268949,
+      "alignment_after_core_ci_low": 0.1476306540342298,
+      "alignment_after_core_ci_high": 0.15362240220048898,
+      "bootstrap_resamples": 500
+    },
+    {
+      "reference": "RNN",
+      "ndcg_difference": 0.003587617654800109,
+      "ci_low": 0.0011855020985247794,
+      "ci_high": 0.006201409707372488,
+      "alignment_after_core_difference": 0.23007334963325188,
+      "alignment_after_core_ci_low": 0.22533618581907094,
+      "alignment_after_core_ci_high": 0.2345400366748166,
+      "bootstrap_resamples": 500
+    },
+    {
+      "reference": "LSTM",
+      "ndcg_difference": 0.0031865720488661103,
+      "ci_low": 0.000734118989600628,
+      "ci_high": 0.005654049735022821,
+      "alignment_after_core_difference": 0.21980440097799514,
+      "alignment_after_core_ci_low": 0.21506418092909535,
+      "alignment_after_core_ci_high": 0.224330684596577,
       "bootstrap_resamples": 500
     },
     {
@@ -490,6 +1052,16 @@
       "bootstrap_resamples": 500
     },
     {
+      "reference": "SSM",
+      "ndcg_difference": 0.002339367536803248,
+      "ci_low": -0.0002513599692927862,
+      "ci_high": 0.004813111638578719,
+      "alignment_after_core_difference": 0.22668092909535453,
+      "alignment_after_core_ci_low": 0.2219727995110025,
+      "alignment_after_core_ci_high": 0.23073120415647924,
+      "bootstrap_resamples": 500
+    },
+    {
       "reference": "CausalTransformer",
       "ndcg_difference": 0.003342459420064753,
       "ci_low": 0.0008291455091261518,
@@ -497,6 +1069,36 @@
       "alignment_after_core_difference": 0.2264058679706602,
       "alignment_after_core_ci_low": 0.22177032396088014,
       "alignment_after_core_ci_high": 0.231007793398533,
+      "bootstrap_resamples": 500
+    },
+    {
+      "reference": "BERT4Rec",
+      "ndcg_difference": 0.0018872147554217138,
+      "ci_low": -0.0007332029208992128,
+      "ci_high": 0.004822587852543697,
+      "alignment_after_core_difference": 0.22885085574572128,
+      "alignment_after_core_ci_low": 0.22396088019559898,
+      "alignment_after_core_ci_high": 0.23357503056234713,
+      "bootstrap_resamples": 500
+    },
+    {
+      "reference": "Context_ID",
+      "ndcg_difference": 0.002950628354469345,
+      "ci_low": 0.0008128295271058253,
+      "ci_high": 0.005084646459054024,
+      "alignment_after_core_difference": 0.14376528117359416,
+      "alignment_after_core_ci_low": 0.1408442848410758,
+      "alignment_after_core_ci_high": 0.14666870415647917,
+      "bootstrap_resamples": 500
+    },
+    {
+      "reference": "Context_Gate",
+      "ndcg_difference": 0.0014535169617275387,
+      "ci_low": -0.000849244404884135,
+      "ci_high": 0.0036111917646923166,
+      "alignment_after_core_difference": 0.23068459657701712,
+      "alignment_after_core_ci_low": 0.22588477995110026,
+      "alignment_after_core_ci_high": 0.23493429095354526,
       "bootstrap_resamples": 500
     },
     {
@@ -508,7 +1110,129 @@
       "alignment_after_core_ci_low": 0.24683603300733498,
       "alignment_after_core_ci_high": 0.2570323960880195,
       "bootstrap_resamples": 500
+    },
+    {
+      "reference": "MM_ID",
+      "ndcg_difference": 0.0067301016175479855,
+      "ci_low": 0.003954903777825793,
+      "ci_high": 0.0097380326564578,
+      "alignment_after_core_difference": 0.26962102689486556,
+      "alignment_after_core_ci_low": 0.26468444376528116,
+      "alignment_after_core_ci_high": 0.27498548288508556,
+      "bootstrap_resamples": 500
+    },
+    {
+      "reference": "MM_Gate",
+      "ndcg_difference": 0.005006196703063923,
+      "ci_low": 0.002139078236222461,
+      "ci_high": 0.007904452881813436,
+      "alignment_after_core_difference": 0.2482273838630807,
+      "alignment_after_core_ci_low": 0.24315250611246944,
+      "alignment_after_core_ci_high": 0.25350168092909536,
+      "bootstrap_resamples": 500
     }
   ],
-  "seconds": 135.5
+  "checks": {
+    "context_hour_band": {
+      "ndcg_habitual_band": 0.10161635981000557,
+      "ndcg_other_band": 0.10133406862936235,
+      "difference": 0.00028229118064321474,
+      "ci_low": -0.0004930856687082144,
+      "ci_high": 0.0010188143235651925,
+      "top5_changes_with_hour_band": 0.5255333333333333
+    },
+    "cold_items": {
+      "items": [
+        4,
+        5,
+        11,
+        23,
+        32,
+        34,
+        40,
+        46,
+        48,
+        51,
+        54,
+        56,
+        57,
+        60,
+        63,
+        64
+      ],
+      "titles": [
+        "지수 산출 방식: 시가총액 가중과 동일 가중",
+        "지수 정기변경과 편입·편출 효과",
+        "총비용비율로 ETF 비교하기",
+        "실질금리와 금 가격의 관계",
+        "리밸런싱 비용과 세금 고려",
+        "주식·채권 자산배분 이해하기",
+        "호가 스프레드 읽기",
+        "선물 기반 ETF와 롤오버",
+        "리츠 ETF 기초",
+        "연금계좌에서 ETF 투자하기",
+        "액티브 ETF란",
+        "액티브 ETF의 비교지수와 상관계수",
+        "ESG ETF란",
+        "커버드콜 ETF란",
+        "ISA 계좌란: 비과세 한도와 분리과세",
+        "ISA 유형·납입 한도·의무가입 기간"
+      ],
+      "results": [
+        {
+          "method": "MM_ID",
+          "label": "ID 내적(14-3)",
+          "ndcg_at_3": 0.1624544363986271,
+          "hit_at_3": 0.2422360248447205,
+          "gate_cold": null,
+          "rows": 966,
+          "mean_cold_candidates": 15.513457556935817,
+          "mean_targets": 1.108695652173913,
+          "cold_items": 16,
+          "k": 3
+        },
+        {
+          "method": "MM_Gate",
+          "label": "다중 모달 ID+설명+메타(14-3)",
+          "ndcg_at_3": 0.22470854637593582,
+          "hit_at_3": 0.33436853002070394,
+          "gate_cold": [
+            0.0,
+            0.47945523262023926,
+            0.5205447673797607
+          ],
+          "rows": 966,
+          "mean_cold_candidates": 15.513457556935817,
+          "mean_targets": 1.108695652173913,
+          "cold_items": 16,
+          "k": 3
+        },
+        {
+          "method": "Content",
+          "label": "설명 TF-IDF 콘텐츠(4주차)",
+          "ndcg_at_3": 0.24498157105186105,
+          "hit_at_3": 0.34057971014492755,
+          "gate_cold": null,
+          "rows": 966,
+          "mean_cold_candidates": 15.513457556935817,
+          "mean_targets": 1.108695652173913,
+          "cold_items": 16,
+          "k": 3
+        },
+        {
+          "method": "Random",
+          "label": "무작위 순위(50회 평균)",
+          "ndcg_at_3": 0.14230173764428686,
+          "hit_at_3": 0.21360248447204966,
+          "gate_cold": null,
+          "rows": 966,
+          "mean_cold_candidates": 15.513457556935817,
+          "mean_targets": 1.108695652173913,
+          "cold_items": 16,
+          "k": 3
+        }
+      ]
+    }
+  },
+  "seconds": 325.3
 }

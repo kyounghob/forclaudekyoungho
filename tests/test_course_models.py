@@ -1,4 +1,5 @@
-"""강의 7·10~14주차 반영분: Top-K 지표(원래 함수와 대조), 노출 지표, NeuMF·AutoRec·GRU·Causal Transformer·LightGCN."""
+"""강의 7·10~14주차 반영분: Top-K 지표(원래 함수와 대조), 노출 지표, NeuMF·GMF·MLP·AutoRec·VAE·RNN·LSTM·GRU·SSM·
+Causal Transformer·BERT4Rec·LightGCN, 14-1 맥락 게이트, 14-3 다중 모달(새 단원)."""
 import numpy as np
 import pandas as pd
 import pytest
@@ -64,7 +65,10 @@ def _block_accuracy(scorer, R, held):
     lambda R: __import__("etfrec.course_models", fromlist=["x"]).neumf(R, dim=8, epochs=30, loss="bpr", lr=0.01, batch=256),
     lambda R: __import__("etfrec.course_models", fromlist=["x"]).autorec(R, hidden=8, epochs=300, corruption=0.2),
     lambda R: __import__("etfrec.course_models", fromlist=["x"]).lightgcn(R, dim=8, epochs=40, batch=256),
-], ids=["neumf_bce", "neumf_bpr", "autorec", "lightgcn"])
+    lambda R: __import__("etfrec.course_models", fromlist=["x"]).neumf(R, dim=8, epochs=100, lr=0.01, batch=256, mode="gmf"),
+    lambda R: __import__("etfrec.course_models", fromlist=["x"]).neumf(R, dim=8, epochs=30, lr=0.01, batch=256, mode="mlp"),
+    lambda R: __import__("etfrec.course_models", fromlist=["x"]).vae(R, hidden=16, latent=4, epochs=300),
+], ids=["neumf_bce", "neumf_bpr", "autorec", "lightgcn", "gmf", "mlp", "vae"])
 def test_collaborative_models_learn_the_group_structure(fit):
     R, held = _blocks()
     model = fit(R)
@@ -76,7 +80,7 @@ def test_collaborative_models_learn_the_group_structure(fit):
 
 
 @needs_torch
-@pytest.mark.parametrize("kind", ["gru", "transformer"])
+@pytest.mark.parametrize("kind", ["rnn", "lstm", "gru", "ssm", "transformer", "bert4rec"])
 def test_sequence_models_learn_next_unit(kind):
     from etfrec.course_models import build_sequences, sequence_model
     # 학습 경로 0→1→2→3→4 를 반복: 마지막 단원 다음은 경로의 다음 단원이어야 한다
@@ -105,3 +109,65 @@ def test_sequences_respect_time_order():
     assert build_sequences(log, 1, "attempt")[0].tolist() == [4, 3, 5]
     with pytest.raises(ValueError):
         build_sequences(log, 1, "other")
+
+
+@needs_torch
+def test_positive_only_autorec_cannot_rank():
+    """11-2의 비교: 양성만 마스크로 학습하면 모든 칸을 1로 맞추는 쪽으로 가서 무리 구조를 거의 구분하지 못한다."""
+    from etfrec.course_models import autorec
+    R, held = _blocks()
+    negatives = _block_accuracy(autorec(R, hidden=8, epochs=300), R, held)
+    positives_only = _block_accuracy(autorec(R, hidden=8, epochs=300, neg_ratio=0), R, held)
+    assert negatives > 0.9 and positives_only < negatives
+
+
+@needs_torch
+def test_context_gate_uses_the_hour_band():
+    """같은 학습자가 시간대 0에는 단원 0~3, 시간대 2에는 단원 4~7을 본다. ID만으로는 둘을 가를 수 없고, 맥락 게이트는 갈라야 한다."""
+    from etfrec.course_models import HOUR_BANDS, context_model
+    rng = np.random.default_rng(1)
+    rows = []
+    for u in range(80):
+        for t, it in enumerate(rng.choice(4, 2, replace=False).tolist() + (4 + rng.choice(4, 2, replace=False)).tolist()):
+            rows.append(dict(user=u, item=it, week=0, day=t, hour=0 if it < 4 else 2, minute=0, quiz_pass=True))
+    log = pd.DataFrame(rows)
+    model = context_model(log, np.zeros(80, int), 80, 8, kind="context", dim=8, epochs=60, batch=256)
+    assert len(model.by_band) == HOUR_BANDS and model.habitual.shape == (80,)
+    morning, evening = model.by_band[0], model.by_band[2]
+    assert (morning[:, :4].mean(1) > morning[:, 4:].mean(1)).mean() > 0.9
+    assert (evening[:, 4:].mean(1) > evening[:, :4].mean(1)).mean() > 0.9
+    assert 0 <= model.audit["top5_changes_with_hour_band"] <= 1
+    plain = context_model(log, np.zeros(80, int), 80, 8, kind="id", dim=8, epochs=5, batch=256)
+    assert not hasattr(plain, "by_band") and plain.S.shape == (80, 8)
+
+
+@needs_torch
+def test_multimodal_scores_new_units_from_content():
+    """14-3: 무리마다 한 단원씩 학습 기록이 없는 새 단원으로 둔다. 메타 특징(무리 표시)이 있으면 다중 모달은 새 단원도
+    자기 무리 쪽을 위에 둔다. ID 내적의 새 단원 임베딩은 학습되지 않은 초기값이라 순서가 우연에 달린다(단정하지 않음)."""
+    from etfrec.course_models import multimodal
+    R, _ = _blocks(n_users=200, seed=3)
+    R = R.toarray()
+    cold = np.zeros(12, bool); cold[[5, 11]] = True
+    R[:, cold] = 0
+    meta = np.zeros((12, 2), np.float32); meta[:6, 0] = 1; meta[6:, 1] = 1
+    text = sp.csr_matrix(np.eye(12, dtype=np.float32))                      # 단원마다 다른 단어(새 단원에는 정보가 없음)
+    own = np.where(np.arange(200) < 100, 5, 11); other = np.where(np.arange(200) < 100, 11, 5)
+    mm = multimodal(sp.csr_matrix(R), text, meta, kind="multimodal", dim=8, epochs=40, batch=256, cold_items=cold)
+    rows = np.arange(200)
+    assert (mm.S[rows, own] > mm.S[rows, other]).mean() > 0.9
+    assert mm.audit["gate_cold"][0] == pytest.approx(0.0, abs=1e-6)          # 새 단원은 ID 비중 0
+    plain = multimodal(sp.csr_matrix(R), text, meta, kind="id", dim=8, epochs=40, batch=256, cold_items=cold)
+    assert plain.audit["cold_items"] == 2 and plain.audit["positives"] == mm.audit["positives"] == int((R > 0).sum())
+
+
+def test_bert4rec_inputs_put_mask_where_it_is_read():
+    from etfrec.course_models import _cloze, _mask_at_end
+    seqs = [np.array([3, 1, 4]), np.array([2])]
+    X = _cloze([seqs[0], seqs[0]], np.array([1, 2]), 20, 99)
+    assert X.tolist() == [[4, 99, 5], [4, 2, 99]]                           # 단원 번호 + 1, 가린 자리는 MASK
+    X, at = _mask_at_end(seqs, 20, 99)
+    assert X[np.arange(2), at].tolist() == [99, 99] and at.tolist() == [3, 1]
+    long = [np.arange(30)]
+    X, at = _mask_at_end(long, 20, 99)
+    assert X.shape[1] == 20 and at.tolist() == [19] and X[0, 0] == 12          # 최근 19개(단원 11~29 → 12~30) + MASK
