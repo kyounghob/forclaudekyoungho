@@ -3,23 +3,56 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#14302A">
+<meta name="theme-color" content="#F2F4F6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101012" media="(prefers-color-scheme: dark)">
 <title>ETF 학습 추천</title>
-<link rel="icon" href="data:,">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%233182F6'/%3E%3Cpath d='M9 21l5-6 4 3 5-7' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/static/learn/learn.css">
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="#/home"><span class="logo">E</span><span><b>ETF 학습 추천</b><small>목적과 수준에 맞춘 다음 단원</small></span></a>
-  <nav id="nav" class="nav" hidden>
-    <button type="button" data-go="home">홈</button>
-    <button type="button" data-go="roadmap">로드맵</button>
-    <button type="button" data-go="types">ETF 유형</button>
-    <button type="button" data-go="me">내 정보</button>
-  </nav>
+  <div class="top-inner">
+    <a class="brand" href="#/home">
+      <span class="logo" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M4 17L9.5 11.5L13.5 14.5L20 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M15.5 7H20V11.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <span class="brand-text"><b>ETF 학습</b><small>내 목적에 딱 맞는 다음 단원</small></span>
+    </a>
+    <nav id="nav" class="nav" hidden aria-label="주요 메뉴">
+      <button type="button" data-go="home">
+        <svg class="nav-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 10.5L12 4L20 10.5V19.5C20 20.05 19.55 20.5 19 20.5H14.5V14.5H9.5V20.5H5C4.45 20.5 4 20.05 4 19.5V10.5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        <span>홈</span>
+      </button>
+      <button type="button" data-go="roadmap">
+        <svg class="nav-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="6" cy="6" r="2.5" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="18" r="2.5" stroke="currentColor" stroke-width="2"/><path d="M8.5 6H14C16.2 6 18 7.8 18 10V10C18 12.2 16.2 14 14 14H10C7.8 14 6 15.8 6 18V18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span>로드맵</span>
+      </button>
+      <button type="button" data-go="types">
+        <svg class="nav-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="4.5" width="7" height="7" rx="2" stroke="currentColor" stroke-width="2"/><rect x="13.5" y="4.5" width="7" height="7" rx="2" stroke="currentColor" stroke-width="2"/><rect x="3.5" y="14.5" width="7" height="7" rx="2" stroke="currentColor" stroke-width="2"/><rect x="13.5" y="14.5" width="7" height="7" rx="2" stroke="currentColor" stroke-width="2"/></svg>
+        <span>ETF 유형</span>
+      </button>
+      <button type="button" data-go="me">
+        <svg class="nav-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5" stroke="currentColor" stroke-width="2"/><path d="M5 19.5C5.8 16.2 8.6 14.5 12 14.5C15.4 14.5 18.2 16.2 19 19.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span>내 정보</span>
+      </button>
+    </nav>
+  </div>
 </header>
 <main id="main">
-  <section id="v-loading" class="view"><p class="muted center">불러오는 중…</p></section>
+  <section id="v-loading" class="view">
+    <div class="card skeleton-card">
+      <div class="skel skel-sm"></div>
+      <div class="skel skel-lg"></div>
+      <div class="skel skel-bar"></div>
+    </div>
+    <div class="card skeleton-card">
+      <div class="skel skel-md"></div>
+      <div class="skel skel-sm"></div>
+    </div>
+  </section>
   <section id="v-auth" class="view" hidden></section>
   <section id="v-onboard" class="view" hidden></section>
   <section id="v-quiz" class="view" hidden></section>
@@ -29,7 +62,10 @@
   <section id="v-types" class="view" hidden></section>
   <section id="v-me" class="view" hidden></section>
 </main>
-<footer class="foot"><p id="notice"></p><p class="muted small">추천 모델은 아직 모의 데이터로 학습되어 있으며, 실제 이용 기록이 쌓이면 주간 재학습과 검증을 거쳐 바뀝니다.</p></footer>
+<footer class="foot">
+  <p id="notice"></p>
+  <p class="muted small">추천 모델은 아직 모의 데이터로 학습되어 있으며, 실제 이용 기록이 쌓이면 주간 재학습과 검증을 거쳐 바뀝니다.</p>
+</footer>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <script src="/static/learn/learn.js"></script>
 </body>

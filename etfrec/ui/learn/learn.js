@@ -60,24 +60,29 @@
     show("auth");
     const signup = mode === "signup";
     $("#v-auth").innerHTML = `
-      <div class="hero"><h1>목적에 맞는 ETF 공부, 다음에 볼 단원부터</h1>
-        <p>투자 목적·기간·성향과 진단 결과로 66개 ETF 교육 단원 가운데 지금 공부할 단원을 골라 드립니다. 특정 상품의 매수·매도를 권하지 않습니다.</p></div>
+      <div class="hero">
+        <div class="eyebrow">ETF 학습 추천</div>
+        <h1>내 목적에 맞는 ETF 공부,<br>지금 볼 단원부터</h1>
+        <p>투자 목적·기간·성향과 진단 결과로 66개 단원 중 지금 가장 필요한 개념을 골라 드려요. 특정 상품의 매수·매도는 권하지 않아요.</p>
+      </div>
       <div class="card">
         <div class="tabs" role="tablist">
           <button type="button" role="tab" aria-selected="${!signup}" data-mode="login" class="${signup ? "" : "on"}">로그인</button>
-          <button type="button" role="tab" aria-selected="${signup}" data-mode="signup" class="${signup ? "on" : ""}">회원가입</button></div>
+          <button type="button" role="tab" aria-selected="${signup}" data-mode="signup" class="${signup ? "on" : ""}">회원가입</button>
+        </div>
         <form id="f-auth" novalidate>
-          <label for="a-user">아이디</label><input id="a-user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="30" required>
-          ${signup ? `<p class="muted small">영문 소문자·숫자·._- 3~30자. 이메일·전화번호는 받지 않습니다.</p>` : ""}
-          <label for="a-pw">비밀번호</label><input id="a-pw" name="password" type="password" autocomplete="${signup ? "new-password" : "current-password"}" maxlength="128" required>
-          ${signup ? `<label for="a-pw2">비밀번호 확인 (8자 이상)</label><input id="a-pw2" name="password2" type="password" autocomplete="new-password" maxlength="128" required>
-            ${CFG.invite_required ? `<label for="a-inv">초대 코드</label><input id="a-inv" name="invite_code" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="64" required>` : ""}
+          <label for="a-user">아이디</label><input id="a-user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="30" placeholder="아이디 입력" required>
+          ${signup ? `<p class="muted small" style="margin-top:6px">영문 소문자·숫자·._- 3~30자. 이메일·전화번호는 받지 않아요.</p>` : ""}
+          <label for="a-pw">비밀번호</label><input id="a-pw" name="password" type="password" autocomplete="${signup ? "new-password" : "current-password"}" maxlength="128" placeholder="비밀번호 입력" required>
+          ${signup ? `<label for="a-pw2">비밀번호 확인 (8자 이상)</label><input id="a-pw2" name="password2" type="password" autocomplete="new-password" maxlength="128" placeholder="비밀번호 다시 입력" required>
+            ${CFG.invite_required ? `<label for="a-inv">초대 코드</label><input id="a-inv" name="invite_code" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="64" placeholder="초대 코드 입력" required>` : ""}
             <details class="consent"><summary>개인정보 수집·이용 안내 (필수)</summary><p>${esc(CFG.consent_text).replace(/\n/g, "<br>")}</p></details>
             <label class="check"><input type="checkbox" name="consent"> 안내를 읽었고 수집·이용에 동의합니다</label>` : ""}
-          <div class="btn-row"><button class="btn primary" type="submit">${signup ? "가입하고 시작하기" : "로그인"}</button></div>
-          ${!signup && new URLSearchParams(location.search).get("admin") ? `<p class="muted small">관리자 계정으로 로그인하면 관리자 메뉴(파일럿 보고서·분석 자료·스튜디오)로 이동합니다.</p>` : ""}
+          <div class="btn-row"><button class="btn primary full" type="submit">${signup ? "가입하고 시작하기" : "로그인"}</button></div>
+          ${!signup && new URLSearchParams(location.search).get("admin") ? `<p class="muted small" style="margin-top:10px">관리자 계정으로 로그인하면 관리자 메뉴(파일럿 보고서·분석 자료·스튜디오)로 이동합니다.</p>` : ""}
           <p class="err" id="auth-err" role="alert">${esc(message)}</p>
-        </form></div>`;
+        </form>
+      </div>`;
     $$("#v-auth [data-mode]").forEach(b => b.addEventListener("click", () => renderAuth(b.dataset.mode)));
     $("#f-auth").addEventListener("submit", async ev => {
       ev.preventDefault();
@@ -94,7 +99,7 @@
         if (signup) await api("/api/auth/signup", { method: "POST", body: { username, password, consent: true, invite_code: f.invite_code ? f.invite_code.value : null } });
         else await api("/api/auth/login", { method: "POST", body: { username, password } });
         ME = await api("/api/me");
-        if (new URLSearchParams(location.search).get("admin") && ME.is_admin) return void location.assign("/#/me");   // 관리자 메뉴(보고서·자료·스튜디오)
+        if (new URLSearchParams(location.search).get("admin") && ME.is_admin) return void location.assign("/#/me");
         history.replaceState(null, "", location.pathname + (ME.profile_complete ? "#/home" : "#/onboard"));
         route();
       } catch (e) { err.textContent = e.message; btn.disabled = false; }
@@ -133,10 +138,13 @@
   function renderOnboard(first) {
     show("onboard");
     $("#v-onboard").innerHTML = `
-      <h1>${first ? "학습 목적을 알려 주세요" : "학습 정보 수정"}</h1>
-      <p class="muted">로드맵과 추천 점수에 쓰입니다. 연령·성별·소득은 묻지 않습니다.</p>
+      <div class="hero">
+        <div class="eyebrow">${first ? "맞춤 설정" : "내 학습 프로필"}</div>
+        <h1>${first ? "어떤 목적으로 ETF를<br>공부하시나요?" : "학습 정보 수정"}</h1>
+        <p>로드맵과 추천 점수에 바로 반영돼요. 연령·성별·소득은 묻지 않아요.</p>
+      </div>
       <form id="f-profile" class="card">${profileForm((ME && ME.profile) || {})}
-        <div class="btn-row"><button class="btn primary" type="submit">${first ? "다음: 진단 퀴즈" : "저장"}</button>
+        <div class="btn-row"><button class="btn primary ${first ? "full" : ""}" type="submit">${first ? "다음 · 진단 퀴즈 풀기" : "저장하기"}</button>
         ${first ? "" : `<a class="btn" href="#/me">취소</a>`}</div><p class="err" id="p-err" role="alert"></p></form>`;
     const f = $("#f-profile"); limitInterests(f);
     f.addEventListener("submit", async ev => {
@@ -145,7 +153,7 @@
         const body = readProfile(f);
         await api("/api/me/profile", { method: "PUT", body });
         ME = await api("/api/me");
-        if (first) go("quiz"); else { toast("저장했습니다"); go("me"); }
+        if (first) go("quiz"); else { toast("저장했어요"); go("me"); }
       } catch (e) { $("#p-err").textContent = e.message; }
     });
   }
@@ -155,8 +163,11 @@
     show("quiz");
     const qs = await api("/api/me/quiz");
     $("#v-quiz").innerHTML = `
-      <h1>진단 퀴즈 ${qs.length}문항</h1>
-      <p class="muted">아는 만큼만 답하세요. 맞힌 단원은 이미 아는 단원으로 보고 추천에서 뺍니다. 건너뛰면 기초 수준부터 시작합니다.</p>
+      <div class="hero">
+        <div class="eyebrow">수준 진단</div>
+        <h1>진단 퀴즈 ${qs.length}문항</h1>
+        <p>아는 만큼만 답해 주세요. 맞힌 단원은 이미 아는 단원으로 인정해 추천에서 빼고, 건너뛰면 기초부터 시작해요.</p>
+      </div>
       <form id="f-quiz" class="card">${qs.map((q, n) => `
         <div class="q" data-q="${esc(q.id)}"><p>${n + 1}. ${esc(q.text)} <span class="chip">${esc(q.topic)}</span></p>
           <div class="opts">${q.options.map((o, i) => `<label class="opt"><input type="radio" name="${esc(q.id)}" value="${i}"><span>${esc(o)}</span></label>`).join("")}</div>
@@ -178,12 +189,12 @@
         });
         ME = await api("/api/me");
         const known = r.mastered || [];
-        $("#q-result").innerHTML = `<div class="card"><div class="eyebrow">진단 결과</div>
-          <h2>수준 ${r.level} · ${esc(CFG.levels[r.level])}</h2><p>정답 ${r.correct}/${r.answered}문항 · 이미 아는 단원으로 인정 ${known.length}개</p>
-          ${known.length ? `<form id="f-review"><p class="muted small">아래 단원은 이미 아는 것으로 보고 추천에서 뺍니다. 아직 잘 모르는 단원이 있으면 체크하세요. 다시 추천에 나옵니다.</p>
+        $("#q-result").innerHTML = `<div class="card"><div class="eyebrow">진단 완료</div>
+          <h2>수준 ${r.level} · ${esc(CFG.levels[r.level])}</h2><p class="muted">정답 ${r.correct}/${r.answered}문항 · 이미 아는 단원으로 인정 ${known.length}개</p>
+          ${known.length ? `<form id="f-review"><p class="muted small">아래 단원은 이미 아는 것으로 보고 추천에서 뺍니다. 아직 헷갈리는 단원이 있다면 체크해 주세요.</p>
             <div class="opts">${known.map(k => `<label class="check"><input type="checkbox" name="unk" value="${k.item}"> ${esc(k.title)}</label>`).join("")}</div>
-            <div class="btn-row"><button class="btn primary" type="submit">확인하고 추천 받기</button></div></form>`
-          : `<div class="btn-row"><a class="btn primary" href="#/home">추천 받기</a></div>`}</div>`;
+            <div class="btn-row"><button class="btn primary full" type="submit">확인하고 추천 받기</button></div></form>`
+          : `<div class="btn-row"><a class="btn primary full" href="#/home">추천 받기</a></div>`}</div>`;
         const fr = $("#f-review");
         if (fr) fr.addEventListener("submit", ev => { ev.preventDefault(); guarded(async () => {
           const items = $$("input[name=unk]:checked", fr).map(b => +b.value);
@@ -199,35 +210,46 @@
   // ---------- 홈: 로드맵 요약 + 추천 ----------
   async function renderHome() {
     show("home");
-    $("#v-home").innerHTML = `<p class="muted">추천을 계산하는 중…</p>`;
+    $("#v-home").innerHTML = `
+      <div class="card skeleton-card"><div class="skel skel-sm"></div><div class="skel skel-lg"></div><div class="skel skel-bar"></div></div>
+      <div class="card skeleton-card"><div class="skel skel-md"></div><div class="skel skel-sm"></div></div>`;
     const [r, hist] = await Promise.all([api("/api/me/recommendations?k=5"), api("/api/me/history")]);
     LAST_RID = r.request_id;
     const rm = r.roadmap || {};
     $("#v-home").innerHTML = `
-      <div class="card"><div class="eyebrow">${esc(rm.goal_label || "")} 로드맵</div>
-        <h2>현재 단계: ${esc(rm.current_stage_name || "")}</h2>
+      <div class="card hero-progress">
+        <div class="hero-progress-top">
+          <div>
+            <div class="eyebrow">${esc(rm.goal_label || "")} 로드맵</div>
+            <h2>${esc(rm.current_stage_name || "학습 진행 중")}</h2>
+          </div>
+          <div class="hero-pct">${pct(rm.progress)}</div>
+        </div>
         <div class="progress" role="progressbar" aria-valuenow="${Math.round((rm.progress || 0) * 100)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct(rm.progress)}"></i></div>
-        <p class="muted">${rm.units_passed || 0}/${rm.units_total || 0}단원 통과 · 남은 학습 약 ${rm.minutes_left || 0}분
-        ${rm.next_unit ? ` · 다음 단원 <a href="#/unit/${rm.next_unit.item}">${esc(rm.next_unit.title)}</a>` : ""}</p></div>
-      <h3>지금 공부할 단원</h3>
+        <p class="muted small num">${rm.units_passed || 0}/${rm.units_total || 0}단원 통과 · 남은 학습 약 ${rm.minutes_left || 0}분</p>
+        ${rm.next_unit ? `<a class="next-banner" href="#/unit/${rm.next_unit.item}">
+          <span><span class="next-banner-label">이어서 공부할 다음 단원</span><span class="next-banner-title">${esc(rm.next_unit.title)}</span></span>
+          <span class="next-banner-arrow" aria-hidden="true">→</span></a>` : ""}
+      </div>
+      <div class="section-head"><h3>지금 공부할 단원</h3><span class="num">TOP ${r.items.length}</span></div>
       ${r.items.length ? `<ol class="recs">${r.items.map((it, i) => `
-        <li class="card rec"><span class="rank">${i + 1}</span>
-          <div><b>${esc(it.title)}</b> ${it.in_current_stage ? `<span class="tag">현재 단계</span>` : ""}</div>
-          <div class="chips"><span class="chip">${esc(it.topic)}</span><span class="chip">${esc(it.level_name)}</span><span class="chip">약 ${it.minutes}분</span></div>
+        <li class="card rec ${i === 0 ? "top1" : ""}"><span class="rank">${i + 1}</span>
+          <div class="rec-title-row"><b>${esc(it.title)}</b> ${it.in_current_stage ? `<span class="tag">현재 단계</span>` : ""}</div>
+          <div class="chips"><span class="chip">${esc(it.topic)}</span><span class="chip">${esc(it.level_name)}</span><span class="chip num">약 ${it.minutes}분</span></div>
           <p class="reason">${esc(it.reason)}</p>
           ${it.detail ? `<details class="why"><summary>추천 근거 자세히</summary><p>${esc(it.detail)}</p></details>` : ""}
-          <a class="btn primary" href="#/unit/${it.item}" data-rec="${it.item}">학습하기</a></li>`).join("")}</ol>`
-        : `<div class="card"><p>지금 추천할 단원이 없습니다. 로드맵에서 남은 단원을 확인해 보세요.</p></div>`}
-      ${r.shortfall > 0 && r.items.length ? `<p class="muted small">선수 학습을 마친 단원만 추천해서 지금은 ${r.items.length}개입니다.</p>` : ""}
-      ${r.ask_rating ? `<div class="card" id="rate"><p><b>위 추천의 ‘추천 이유’가 이해되나요?</b></p>
+          <a class="btn ${i === 0 ? "primary" : "soft"}" href="#/unit/${it.item}" data-rec="${it.item}">학습하기</a></li>`).join("")}</ol>`
+        : `<div class="card"><p class="muted">지금 추천할 단원이 없어요. 로드맵에서 남은 단원을 확인해 보세요.</p></div>`}
+      ${r.shortfall > 0 && r.items.length ? `<p class="muted small" style="margin:10px 6px 0">선수 학습을 마친 단원만 추천해서 지금은 ${r.items.length}개예요.</p>` : ""}
+      ${r.ask_rating ? `<div class="card" id="rate"><div class="eyebrow">추천 피드백</div><p><b>위 추천의 ‘추천 이유’가 이해되나요?</b></p>
         <div class="seg">${["전혀 아니다", "아니다", "보통", "그렇다", "매우 그렇다"].map((t, i) => `<button class="btn" type="button" data-rate="${i + 1}">${i + 1} ${t}</button>`).join("")}</div></div>` : ""}
-      <h3>최근 학습</h3>
-      ${hist.length ? `<ul class="card hist">${hist.slice(0, 6).map(h => `<li><a href="#/unit/${h.item}">${esc(h.title)}</a><span class="muted">${esc(h.kind)}${h.self_check ? "(스스로 확인)" : ""}</span></li>`).join("")}</ul>`
-        : `<p class="muted">아직 기록이 없습니다. 추천 단원부터 시작해 보세요.</p>`}`;
+      <div class="section-head"><h3>최근 학습</h3><span>${hist.length ? `최근 ${Math.min(hist.length, 6)}건` : ""}</span></div>
+      ${hist.length ? `<ul class="card hist">${hist.slice(0, 6).map(h => `<li><a href="#/unit/${h.item}">${esc(h.title)}</a><span class="chip">${esc(h.kind)}${h.self_check ? " · 스스로 확인" : ""}</span></li>`).join("")}</ul>`
+        : `<div class="card"><p class="muted" style="margin:0">아직 기록이 없어요. 위 추천 단원부터 가볍게 시작해 보세요.</p></div>`}`;
     $$("#v-home [data-rec]").forEach(a => a.addEventListener("click", () => { OPEN_FROM_REC = +a.dataset.rec; }));
     $$("#rate [data-rate]").forEach(b => b.addEventListener("click", () => guarded(async () => {
       await api("/api/me/rating", { method: "POST", body: { request_id: r.request_id, value: +b.dataset.rate } });
-      $("#rate").innerHTML = `<p class="muted">응답 고마워요. 추천 설명을 고치는 데 씁니다.</p>`;
+      $("#rate").innerHTML = `<p class="muted" style="margin:0">응답 고마워요. 추천 설명을 더 읽기 쉽게 다듬는 데 쓸게요.</p>`;
     })));
   }
 
@@ -239,35 +261,35 @@
     const d = await api(`/api/me/units/${item}` + (fromRec ? `?rid=${encodeURIComponent(LAST_RID)}` : ""));
     const st = d.status, L = d.lesson;
     $("#v-unit").innerHTML = `
-      <a class="btn" href="#/home">← 추천으로</a>
+      <a class="btn back" href="#/home">← 추천 목록으로</a>
       <div class="card">
-        <div class="chips"><span class="chip">${esc(d.topic)}</span><span class="chip">수준 ${d.level} · ${esc(d.level_name)}</span><span class="chip">약 ${d.minutes}분</span>
-          ${st.passed ? `<span class="tag">${st.by_diagnosis ? "진단으로 통과" : "이해 확인 완료"}</span>` : st.completed ? `<span class="tag warn">학습 완료</span>` : ""}</div>
-        <h1>${esc(d.title)}</h1>
+        <div class="chips"><span class="chip">${esc(d.topic)}</span><span class="chip">수준 ${d.level} · ${esc(d.level_name)}</span><span class="chip num">약 ${d.minutes}분</span>
+          ${st.passed ? `<span class="tag ok">${st.by_diagnosis ? "진단으로 통과" : "이해 확인 완료"}</span>` : st.completed ? `<span class="tag warn">학습 완료</span>` : ""}</div>
+        <h1 style="margin-top:12px">${esc(d.title)}</h1>
         ${d.prereq_titles.length ? `<p class="muted small">선수 단원: ${d.prereq_titles.map(esc).join(", ")}</p>` : ""}
         ${L ? `<h3>핵심 요점</h3><ul class="lesson">${L.points.map(p => `<li>${esc(p)}</li>`).join("")}</ul>
-              ${L.example ? `<p><b>예시</b> ${esc(L.example)}</p>` : ""}<p class="muted small">기준일 ${esc(L.asof)} · 거래 전 기관 공지로 확인하세요</p>`
+              ${L.example ? `<div class="example-box"><b>예시</b><br>${esc(L.example)}</div>` : ""}<p class="muted small">기준일 ${esc(L.asof)} · 거래 전 기관 공지로 확인하세요</p>`
             : d.concepts.length ? `<h3>핵심 개념</h3><ul class="lesson">${d.concepts.map(c => `<li>${esc(c)}</li>`).join("")}</ul>` : ""}
         ${d.sources.length ? `<h3>학습 자료</h3><ul class="lesson">${d.sources.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name)}</a> <span class="muted small">${esc(s.menu || "")}</span></li>`).join("")}</ul>` : ""}
-        <div class="btn-row"><button class="btn" data-act="complete" type="button">학습 완료</button><button class="btn" data-act="save" type="button">저장</button></div>
+        <div class="btn-row"><button class="btn soft" data-act="complete" type="button">학습 완료</button><button class="btn" data-act="save" type="button">저장하기</button></div>
       </div>
-      <div class="card" id="check"><h3 style="margin-top:0">이해 확인</h3>
-        ${st.passed ? `<p>이 단원은 통과로 기록되어 있습니다.</p>` : d.check ? `<form id="f-check"><p><b>${esc(d.check.text)}</b></p>
+      <div class="card" id="check"><div class="eyebrow">이해 확인</div><h2 style="margin-bottom:12px">방금 배운 내용 확인하기</h2>
+        ${st.passed ? `<p class="muted">이 단원은 이미 통과로 기록되어 있어요.</p>` : d.check ? `<form id="f-check"><p><b>${esc(d.check.text)}</b></p>
             <div class="opts">${d.check.options.map((o, i) => `<label class="opt"><input type="radio" name="ans" value="${i}"><span>${esc(o)}</span></label>`).join("")}</div>
-            <div class="btn-row"><button class="btn primary" type="submit">확인</button></div><p class="err" id="c-msg" role="alert"></p></form>`
-          : `<form id="f-self"><label class="check"><input type="checkbox" name="ok"> 핵심 요점을 이해했어요(이 단원은 확인 문항이 없어 스스로 표시합니다)</label>
-            <div class="btn-row"><button class="btn primary" type="submit">이해 표시</button></div></form>`}
+            <div class="btn-row"><button class="btn primary full" type="submit">정답 확인</button></div><p class="err" id="c-msg" role="alert"></p></form>`
+          : `<form id="f-self"><label class="check"><input type="checkbox" name="ok"> 핵심 요점을 이해했어요 (확인 문항이 없어 스스로 표시합니다)</label>
+            <div class="btn-row"><button class="btn primary full" type="submit">이해 표시하기</button></div></form>`}
       </div>`;
     const send = async body => api(`/api/me/units/${item}/progress`, { method: "POST", body: { ...body, request_id: LAST_RID } });
     $$("#v-unit [data-act]").forEach(b => b.addEventListener("click", () => guarded(async () => {
-      await send({ action: b.dataset.act }); toast(b.dataset.act === "save" ? "저장했습니다" : "학습 완료로 기록했습니다"); renderUnit(item);
+      await send({ action: b.dataset.act }); toast(b.dataset.act === "save" ? "단원을 저장했어요" : "학습 완료로 기록했어요"); renderUnit(item);
     })));
     const fc = $("#f-check");
     if (fc) fc.addEventListener("submit", ev => { ev.preventDefault(); guarded(async () => {
       const a = fc.querySelector("input[name=ans]:checked"); if (!a) return toast("보기를 골라 주세요", true);
       const r = await send({ action: "check", answer: +a.value });
-      if (r.correct) { toast("정답입니다. 통과로 기록했어요"); renderUnit(item); }
-      else $("#c-msg").textContent = "아쉽게도 오답입니다. 요점을 다시 보고 도전해 보세요.";
+      if (r.correct) { toast("정답이에요! 통과로 기록했어요"); renderUnit(item); }
+      else $("#c-msg").textContent = "아쉽게도 오답이에요. 요점을 다시 보고 도전해 보세요.";
     }); });
     const fs = $("#f-self");
     if (fs) fs.addEventListener("submit", ev => { ev.preventDefault(); guarded(async () => {
@@ -280,14 +302,21 @@
   async function renderRoadmap() {
     show("roadmap");
     const rm = await api("/api/me/roadmap");
-    const icon = s => s === "passed" ? "✓ 통과" : s === "available" ? "학습 가능" : "🔒 선수 필요";
+    const badge = s => s === "passed"
+      ? `<span class="status-passed">✓ 통과</span>`
+      : s === "available"
+      ? `<span class="status-avail">학습 가능</span>`
+      : `🔒 선수 필요`;
     $("#v-roadmap").innerHTML = `
-      <h1>${esc(rm.goal_label)} 로드맵</h1>
-      <p class="muted">진행률 ${pct(rm.progress)} (${rm.units_passed}/${rm.units_total}단원) · 남은 학습 약 ${rm.minutes_left}분. 선수 단원을 마쳐야 다음 단원이 열립니다.</p>
+      <div class="hero">
+        <div class="eyebrow">학습 로드맵</div>
+        <h1>${esc(rm.goal_label)}</h1>
+        <p class="num">진행률 ${pct(rm.progress)} (${rm.units_passed}/${rm.units_total}단원) · 남은 학습 약 ${rm.minutes_left}분</p>
+      </div>
       ${rm.stages.map(s => `<div class="card stage ${s.key === rm.current_stage ? "current" : ""}">
-        <div class="eyebrow">${s.key === rm.current_stage ? "현재 단계" : s.done ? "완료" : ""}</div><h2>${esc(s.name)}</h2>
-        <p class="muted small">${s.units && s.units.length ? `${s.passed}/${s.total} 통과 · 남은 ${s.minutes_left}분` : esc(s.note || "")}</p>
-        ${(s.units || []).map(u => `<div class="unit-row"><a href="#/unit/${u.item}">${esc(u.title)}</a><small>${icon(u.status)}${u.missing_prereqs && u.missing_prereqs.length ? ` · ${u.missing_prereqs.map(esc).join(", ")}` : ""}</small></div>`).join("")}
+        <div class="eyebrow">${s.key === rm.current_stage ? "현재 단계" : s.done ? "완료됨" : "예정"}</div><h2>${esc(s.name)}</h2>
+        <p class="muted small num" style="margin-bottom:10px">${s.units && s.units.length ? `${s.passed}/${s.total} 통과 · 남은 ${s.minutes_left}분` : esc(s.note || "")}</p>
+        ${(s.units || []).map(u => `<div class="unit-row"><a href="#/unit/${u.item}">${esc(u.title)}</a><small>${badge(u.status)}${u.missing_prereqs && u.missing_prereqs.length ? ` · ${u.missing_prereqs.map(esc).join(", ")}` : ""}</small></div>`).join("")}
       </div>`).join("")}`;
   }
 
@@ -297,17 +326,20 @@
     const t = await api("/api/me/types");
     const txt = v => Array.isArray(v) ? v.join(" · ") : (v || "");
     $("#v-types").innerHTML = `
-      <h1>${esc(t.goal_label)}에 맞는 ETF 유형</h1>
-      <p class="muted">필요한 개념 단원을 통과하면 유형 카드가 열립니다. 교육용 분류이며 개별 상품의 적합성 판단이나 매수 권유가 아닙니다.</p>
+      <div class="hero">
+        <div class="eyebrow">ETF 유형 연결</div>
+        <h1>${esc(t.goal_label)}에 맞는<br>ETF 유형</h1>
+        <p>필요한 개념 단원을 통과하면 유형 카드가 열려요. 교육용 분류이며 매수 권유가 아니에요.</p>
+      </div>
       ${t.cards.map(c => `<div class="card type-card ${c.unlocked ? "" : "locked"}">
-        <div class="chips">${c.unlocked ? `<span class="tag">열림</span>` : `<span class="tag warn">개념 ${c.concepts_passed}/${c.concepts_total}</span>`}
+        <div class="chips">${c.unlocked ? `<span class="tag ok">열림</span>` : `<span class="tag warn">개념 ${c.concepts_passed}/${c.concepts_total}</span>`}
           ${c.learn_only ? `<span class="chip">성향상 학습만 권장</span>` : ""}<span class="chip">위험 ${"●".repeat(c.risk || 0)}</span></div>
-        <h2>${esc(c.name)}</h2><p>${esc(c.description)}</p>
-        <details><summary>세금·연금계좌·규제·주의</summary>
+        <h2>${esc(c.name)}</h2><p class="muted">${esc(c.description)}</p>
+        <details><summary>세금·연금계좌·규제·주의 보기</summary>
           ${c.tax ? `<p class="kv"><b>세금</b> ${esc(txt(c.tax))}</p>` : ""}${c.pension ? `<p class="kv"><b>연금계좌</b> ${esc(txt(c.pension))}</p>` : ""}
           ${c.regulation ? `<p class="kv"><b>규제</b> ${esc(txt(c.regulation))}</p>` : ""}${c.cautions ? `<p class="kv"><b>주의</b> ${esc(txt(c.cautions))}</p>` : ""}
         </details></div>`).join("")}
-      <p class="muted small">${esc(t.notice || "")}</p>`;
+      <p class="muted small" style="margin:12px 6px 0">${esc(t.notice || "")}</p>`;
   }
 
   // ---------- 내 정보 ----------
@@ -316,23 +348,26 @@
     ME = await api("/api/me");
     const p = ME.profile, dg = p.diagnosis;
     $("#v-me").innerHTML = `
-      <h1>내 정보</h1>
-      ${ME.is_admin ? `<div class="card"><h3 style="margin-top:0">관리자</h3><div class="btn-row"><a class="btn" href="/studio">스튜디오 열기</a>
+      <div class="hero">
+        <div class="eyebrow">계정 및 설정</div>
+        <h1>내 정보</h1>
+      </div>
+      ${ME.is_admin ? `<div class="card"><div class="eyebrow">관리자 도구</div><h3 style="margin-top:0">운영 및 파일럿</h3><div class="btn-row"><a class="btn soft" href="/studio">스튜디오 열기</a>
         <a class="btn" href="/api/admin/pilot-report" target="_blank" rel="noopener">파일럿 보고서 보기</a>
         <a class="btn" href="/api/admin/pilot-data">분석 자료 내려받기(zip)</a></div>
-        <p class="muted small">보고서는 지금까지의 기록으로 계산합니다. 마감일 기준은 주소에 ?as_of=2026-11-29를 붙입니다.</p></div>` : ""}
+        <p class="muted small" style="margin-top:10px">보고서는 지금까지의 기록으로 계산합니다. 마감일 기준은 주소에 ?as_of=2026-11-29를 붙입니다.</p></div>` : ""}
       <div class="card"><p class="kv"><b>아이디</b> ${esc(ME.username)}${ME.is_admin ? ` <span class="tag">관리자</span>` : ""}</p>
         <p class="kv"><b>투자 목적</b> ${esc(CFG.goals[p.goal] || "")} · <b>기간</b> ${esc(CFG.horizons[p.horizon] || "")} · <b>위험성향</b> ${esc(CFG.risks[p.risk] || "")} · <b>경험</b> ${esc(CFG.exps[p.exp] || "")}</p>
         <p class="kv"><b>관심 주제</b> ${(p.interests || []).map(i => esc(CFG.topics[i].name)).join(", ") || "없음"}</p>
         <p class="kv"><b>진단</b> ${dg ? `수준 ${dg.level} · 정답 ${dg.correct}/${dg.answered}` : "아직 안 함"}</p>
-        <div class="btn-row"><a class="btn" href="#/onboard">정보 수정</a><a class="btn" href="#/quiz">진단 다시 하기</a></div></div>
+        <div class="btn-row"><a class="btn soft" href="#/onboard">정보 수정</a><a class="btn" href="#/quiz">진단 다시 하기</a></div></div>
       <div class="card" id="survey"></div>
       <div class="card"><h3 style="margin-top:0">내 데이터</h3><p class="muted small">계정·학습 정보·학습 기록을 JSON 파일로 내려받습니다.</p>
         <div class="btn-row"><button class="btn" id="m-export" type="button">내 데이터 내려받기</button><button class="btn" id="m-logout" type="button">로그아웃</button></div></div>
       <div class="card"><h3 style="margin-top:0">계정 삭제</h3><p class="muted small">계정과 학습 기록, 추천 노출 기록을 바로 지웁니다. 되돌릴 수 없습니다.</p>
-        <form id="f-del"><label for="d-pw">비밀번호 확인</label><input id="d-pw" name="password" type="password" autocomplete="current-password" required>
+        <form id="f-del"><label for="d-pw">비밀번호 확인</label><input id="d-pw" name="password" type="password" autocomplete="current-password" placeholder="비밀번호 입력" required>
         <div class="btn-row"><button class="btn danger" type="submit">계정 삭제</button></div><p class="err" id="d-err" role="alert"></p></form></div>`;
-    if (ME.is_admin) $("#survey").remove();                          // 관리자 응답은 분석에서 빠지므로 설문을 띄우지 않는다
+    if (ME.is_admin) $("#survey").remove();
     else renderSurvey(await api("/api/me/survey"));
     $("#m-export").addEventListener("click", () => guarded(async () => {
       const r = await fetch("/api/me/export", { credentials: "same-origin" });
@@ -354,13 +389,13 @@
   function renderSurvey(sv) {
     const box = $("#survey"), prev = (sv.answers && sv.answers.answers) || {};
     const scale = ["전혀 아니다", "아니다", "보통", "그렇다", "매우 그렇다"];
-    box.innerHTML = `<h3 style="margin-top:0">마무리 설문 ${sv.done ? `<span class="tag">응답함</span>` : sv.suggested ? `<span class="tag warn">응답 부탁드려요</span>` : ""}</h3>
+    box.innerHTML = `<h3 style="margin-top:0">마무리 설문 ${sv.done ? `<span class="tag ok">응답함</span>` : sv.suggested ? `<span class="tag warn">응답 부탁드려요</span>` : ""}</h3>
       <p class="muted small">${sv.suggested ? `가입한 지 ${sv.days}일이 지났어요. ` : ""}1분이면 끝나요. 추천을 고치는 데만 씁니다.${sv.done ? " 다시 제출하면 마지막 응답으로 바뀝니다." : ""}</p>
       <form id="f-survey">${sv.items.map(q => `<fieldset><legend>${esc(q.text)}</legend><div class="seg">${scale.map((t, i) =>
         `<label class="opt"><input type="radio" name="${q.key}" value="${i + 1}" ${prev[q.key] === i + 1 ? "checked" : ""}><span>${i + 1} ${t}</span></label>`).join("")}</div></fieldset>`).join("")}
-        <label for="s-comment">불편했던 점이나 바라는 점 (선택, 이름·연락처 같은 개인정보는 적지 마세요)</label>
-        <input id="s-comment" name="comment" maxlength="500" value="${esc((sv.answers && sv.answers.comment) || "")}">
-        <div class="btn-row"><button class="btn primary" type="submit">${sv.done ? "다시 제출" : "제출"}</button></div><p class="err" id="s-err" role="alert"></p></form>`;
+        <label for="s-comment">불편했던 점이나 바라는 점 (선택, 개인정보는 적지 마세요)</label>
+        <input id="s-comment" name="comment" maxlength="500" placeholder="자유롭게 적어 주세요" value="${esc((sv.answers && sv.answers.comment) || "")}">
+        <div class="btn-row"><button class="btn primary" type="submit">${sv.done ? "다시 제출" : "제출하기"}</button></div><p class="err" id="s-err" role="alert"></p></form>`;
     $("#f-survey").addEventListener("submit", ev => { ev.preventDefault(); guarded(async () => {
       const f = ev.target, answers = {};
       for (const q of sv.items) { const x = f.querySelector(`input[name=${q.key}]:checked`); if (!x) return void ($("#s-err").textContent = "모든 문항에 답해 주세요"); answers[q.key] = +x.value; }
@@ -374,7 +409,7 @@
   window.addEventListener("hashchange", route);
   (async () => {
     try { CFG = await api("/api/public/config"); }
-    catch (e) { $("#v-loading").innerHTML = `<p class="err center">서버에 연결하지 못했습니다. 잠시 뒤 다시 시도하세요.</p>`; return; }
+    catch (e) { $("#v-loading").innerHTML = `<div class="card"><p class="err center" style="margin:0">서버에 연결하지 못했습니다. 잠시 뒤 다시 시도하세요.</p></div>`; return; }
     $("#notice").textContent = CFG.notice;
     try { const s = await api("/api/auth/session"); ME = s.authenticated ? s : null; } catch (e) { ME = null; }
     route();
