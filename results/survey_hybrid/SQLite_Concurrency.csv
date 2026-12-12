@@ -1,0 +1,6 @@
+﻿setting,journal_mode,busy_timeout_s,rounds,writes,lock_errors,mean_ms,p95_ms,max_ms
+제출본 설정,DELETE,0.05,3,600,74,5.07,35.17,85.73
+제출본 설정,WAL,5.0,3,600,0,6.22,34.77,182.55
+같은 대기 시간,DELETE,5.0,3,600,0,15.54,105.22,634.42
+같은 대기 시간,WAL,5.0,3,600,0,6.68,34.57,233.76
+서비스 실제 경로(WebStore.add_event),WAL,15.0,3,600,0,14.35,79.62,738.51
