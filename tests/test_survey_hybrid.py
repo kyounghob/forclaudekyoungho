@@ -93,3 +93,12 @@ def test_torch_module_matches_numpy_scores():
     t.project_stage_weights(0.65)
     w = t.w_skip.detach()
     assert float(w.min()) >= 0.05 - 1e-6 and float(w[4:6].min()) >= 0.65 - 1e-6     # float32 반올림
+
+
+def test_seed_data_uses_the_catalog_that_generated_the_data():
+    """시드마다 짧은 단원 구분이 다르므로 기본(seed 42) 카탈로그를 다른 시드에 쓰면 신호가 데이터와 어긋난다."""
+    from etfrec.catalog import Catalog
+    _, ds, cat = shb.seed_data(20261023, n_learners=300)
+    assert cat is ds.catalog
+    assert np.array_equal(cat.item_short, Catalog.default(seed=20261023).item_short)
+    assert int((cat.item_short != Catalog.default().item_short).sum()) == 24

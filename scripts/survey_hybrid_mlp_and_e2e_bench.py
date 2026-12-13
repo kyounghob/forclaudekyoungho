@@ -11,6 +11,9 @@
      학습해 3주차에서 한 번 평가한다. 지표 정의(NDCG@5·Hit@5·MRR·커버리지·공통 기초 이수 가정 정합률·대응 부트스트랩
      500회)도 같은 함수를 쓴다.
    - 제출본의 고정 설정(검증 없이 1~2주차로 학습)도 그대로 다시 돌려 '제출본 재현' 행으로 남긴다.
+   - 카탈로그는 각 시드의 데이터를 만든 것을 쓴다(seed_data). 짧은 단원 구분이 시드마다 다르기 때문이다.
+   - 인기순(인기 신호만) 기준선, 원래 학습 단계의 정합률(공통 기초 가정 없음), 평가 주 이전 기록이 없는 학습자의
+     NDCG@5와 운영안 대비 95% 구간도 함께 남긴다.
 2. 추론 실측: 후보 한 줄(한 요청) 점수 계산 시간(계측기 없이)과 그 계산의 최대 힙(tracemalloc, 따로 잰다).
 3. 종단간 HTTP 실측: 실제 서버(python -m etfrec serve --public)를 띄워 루프백 HTTP로 회원가입·프로필·추천·로드맵·
    학습 기록 요청 시간을 재고, 서버 프로세스의 VmRSS·VmHWM(/proc/<pid>/status)을 잰다. 실행마다 값이 흔들리므로 서버를
@@ -49,7 +52,7 @@ PROJECT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT))
 sys.path.insert(0, str(PROJECT / "scripts"))
 
-from etfrec.catalog import RADIX, Catalog  # noqa: E402
+from etfrec.catalog import RADIX  # noqa: E402
 from etfrec.config import GuardrailConfig, K, TrainConfig  # noqa: E402
 from etfrec.data import Dataset  # noqa: E402
 from etfrec.evaluation import bootstrap_ci, exposure_stats, make_select, primary_eval, row_metrics, topk_metrics  # noqa: E402
@@ -309,6 +312,10 @@ class WeekView:
     whole2: np.ndarray
     positive: np.ndarray
     missing: np.ndarray
+    masks1: np.ndarray            # 원래 학습 상태(공통 기초 가정 없음)의 목적별 현재 단계
+    stages1: object
+    whole1: np.ndarray
+    no_history: np.ndarray        # 평가 주 이전 시도 기록이 없는 평가 대상(사용자 단위)
 
 
 def _bank(cands, lb, F, catalog):
@@ -329,11 +336,23 @@ def week_view(dataset, catalog, guard, week: int) -> WeekView:
     cands2, lb2 = primary_eval(week, F2, dataset.log, catalog, guard)
     sig2, pol2 = _bank(cands2, lb2, F2, catalog)
     masks2, stages2, whole2 = pse.stage_membership(catalog, lb2)
+    masks1, stages1, whole1 = pse.stage_membership(catalog, lb)
+    seen = np.zeros(len(dataset.profiles), bool)
+    seen[dataset.log.loc[dataset.log.week < week, "user"].unique()] = True
     return WeekView(week=week, cands=cands, lb=lb, select=make_select(cands, lb, catalog, K, guard), sig=sig, policy_S=pol,
                     cands2=cands2, lb2=lb2, select2=make_select(cands2, lb2, catalog, K, guard), sig2=sig2, policy_S2=pol2,
                     masks2=masks2, stages2=stages2, whole2=whole2,
                     positive=cands.per_user(np.asarray(cands.full_relevant_count, float)) > 0,
-                    missing=catalog.missing_prereq_count(lb.und))
+                    missing=catalog.missing_prereq_count(lb.und),
+                    masks1=masks1, stages1=stages1, whole1=whole1,
+                    no_history=cands.per_user((~seen[np.asarray(cands.user)]).astype(float)) > 0)
+
+
+def popularity_scores(cands, sig: np.ndarray) -> np.ndarray:
+    """인기 신호만으로 매긴 점수(인기순 기준선)."""
+    S = sig[:, :, SIGNAL_NAMES.index("pop")] + cands.jitter
+    S[~cands.valid] = -np.inf
+    return S
 
 
 def evaluate(view: WeekView, S: np.ndarray, S2: np.ndarray, catalog) -> tuple:
@@ -344,6 +363,7 @@ def evaluate(view: WeekView, S: np.ndarray, S2: np.ndarray, catalog) -> tuple:
     nd_u = pu(nd)
     items2 = row_metrics(view.select2(S2), view.cands2, catalog.item_topic, K)[3]
     counts2 = pse.alignment_counts(items2, view.masks2, view.whole2, view.stages2)
+    counts1 = pse.alignment_counts(items, view.masks1, view.whole1, view.stages1)
     shown = items >= 0
     viol = (view.missing[np.arange(len(items))[:, None], np.maximum(items, 0)] > 0) & shown
     ex = exposure_stats(items, view.cands.n_pool)
@@ -352,6 +372,8 @@ def evaluate(view: WeekView, S: np.ndarray, S2: np.ndarray, catalog) -> tuple:
                coverage=float(ex["coverage"]),
                stage_alignment_after_common_core=pse.aggregate(counts2)["alignment_rate"],
                stage_alignment_user_mean=float(counts2["macro"].mean()),
+               stage_alignment_original=pse.aggregate(counts1)["alignment_rate"],
+               ndcg_no_history_users=float(nd_u[view.no_history].mean()),
                prerequisite_violation_rate=float(viol.sum() / max(shown.sum(), 1)),
                short_list_rate=float((shown.sum(1) < K).mean()))
     return out, nd_u, counts2
@@ -389,10 +411,17 @@ def scoring_latency(model: SurveyHybridMLP, view: WeekView, n: int = 1000) -> di
                 peak_heap_kb=round(peak / 1024.0, 1), candidates_in_row=int(view.cands.L))
 
 
-def run_seed(seed: int, log=print) -> dict:
-    cfg = TrainConfig(seed=seed)
-    catalog = Catalog.default()
+def seed_data(seed: int, **overrides) -> tuple:
+    """시드의 설정·합성 데이터·카탈로그. 카탈로그는 데이터를 만든 것을 그대로 쓴다.
+    짧은 단원 구분은 시드마다 다르다(Catalog.default(seed)). seed 20261023에 기본 카탈로그(seed 42)를 쓰면
+    66개 중 24개 단원의 짧은 단원 구분이 어긋나 '모바일 짧은 단원' 신호가 데이터와 맞지 않는다."""
+    cfg = TrainConfig(seed=seed, **overrides)
     dataset = Dataset.synthetic(cfg)
+    return cfg, dataset, dataset.catalog
+
+
+def run_seed(seed: int, log=print) -> dict:
+    cfg, dataset, catalog = seed_data(seed)
     guard = GuardrailConfig(prereq_block=True)
     n_items, n_users = catalog.n_items, len(dataset.profiles)
     assert cfg.val_week == 2 and cfg.test_week == 3
@@ -435,17 +464,32 @@ def run_seed(seed: int, log=print) -> dict:
             ("SurveyHybridMLP-PGD (제출본 고정 설정)", "pgd", SUBMITTED, "as_submitted")]
     rows = [dict(seed=seed, method="PurposeStageRule (운영안)", variant="policy", protocol="fixed", params="", **pol_test,
                  ndcg_diff_vs_policy=0.0, ci_low=None, ci_high=None, alignment_diff_vs_policy=0.0, align_ci_low=None, align_ci_high=None)]
+    cold = test.no_history
+
+    def compare(res, nd_u, counts):
+        """운영안 대비 차이: 전체 NDCG·정합률(공통 기초 가정)과 이력 없는 학습자의 NDCG(대응 부트스트랩 95% 구간)."""
+        lo, hi = bootstrap_ci(nd_u - pol_nd, BOOT, seed)
+        alo, ahi = pse.paired_ratio_ci(counts, pol_counts, seed, BOOT)
+        clo, chi = bootstrap_ci((nd_u - pol_nd)[cold], BOOT, seed)
+        return dict(ndcg_diff_vs_policy=res["ndcg"] - pol_test["ndcg"], ci_low=lo, ci_high=hi,
+                    alignment_diff_vs_policy=res["stage_alignment_after_common_core"] - pol_test["stage_alignment_after_common_core"],
+                    align_ci_low=alo, align_ci_high=ahi,
+                    no_history_ndcg_diff_vs_policy=res["ndcg_no_history_users"] - pol_test["ndcg_no_history_users"],
+                    no_history_ci_low=clo, no_history_ci_high=chi)
+
+    res, nd_u, counts = evaluate(test, popularity_scores(test.cands, test.sig), popularity_scores(test.cands2, test.sig2), catalog)
+    rows.append(dict(seed=seed, method="인기순(인기 신호만)", variant="popularity", protocol="baseline", params="", **res,
+                     **compare(res, nd_u, counts)))
     latency = None
     for name, variant, params, protocol in runs:
         model, secs = fit_model(variant, params, pairs_refit, n_users, n_items, seed)
         res, nd_u, counts = evaluate(test, model.score_candidates(test.cands, test.sig), model.score_candidates(test.cands2, test.sig2), catalog)
-        lo, hi = bootstrap_ci(nd_u - pol_nd, BOOT, seed)
-        alo, ahi = pse.paired_ratio_ci(counts, pol_counts, seed, BOOT)
-        rows.append(dict(seed=seed, method=name, variant=variant, protocol=protocol, params=json.dumps(params), **res,
-                         ndcg_diff_vs_policy=res["ndcg"] - pol_test["ndcg"], ci_low=lo, ci_high=hi,
-                         alignment_diff_vs_policy=res["stage_alignment_after_common_core"] - pol_test["stage_alignment_after_common_core"],
-                         align_ci_low=alo, align_ci_high=ahi, fit_seconds=round(secs, 2), param_count=model.param_count(),
+        cmp = compare(res, nd_u, counts)
+        lo, hi = cmp["ci_low"], cmp["ci_high"]
+        rows.append(dict(seed=seed, method=name, variant=variant, protocol=protocol, params=json.dumps(params), **res, **cmp,
+                         fit_seconds=round(secs, 2), param_count=model.param_count(),
                          size_kb_float32=round(model.param_count() * 4 / 1024.0, 1),
+                         size_kb_float64=round(model.param_count() * 8 / 1024.0, 1),
                          learned_skip_w=json.dumps([round(float(x), 3) for x in model.w_skip]),
                          final_epoch_loss=model.epoch_loss[-1]))
         if variant == "free" and protocol == "validated":
@@ -453,6 +497,7 @@ def run_seed(seed: int, log=print) -> dict:
         log(f"  {name}: NDCG {res['ndcg']:.6f} ({res['ndcg'] - pol_test['ndcg']:+.6f} [{lo:+.6f}, {hi:+.6f}]) "
             f"정합 {res['stage_alignment_after_common_core']:.4f} 커버리지 {res['coverage']:.3f}")
     return dict(seed=seed, evaluation_users=int(len(pol_nd)), positive_target_users=int(test.positive.sum()),
+                no_history_users=int(cold.sum()), short_units=int(np.sum(catalog.item_short)),
                 training_pairs=dict(week1=int(len(pairs_w1[0])), weeks1_2=int(len(pairs_refit[0]))),
                 policy_validation=pol_val, chosen=chosen, rows=rows, grid=grid_rows, scoring_latency_ms=latency)
 
@@ -691,7 +736,7 @@ def write_outputs(out: Path, summary: dict):
     out.mkdir(parents=True, exist_ok=True)
     (out / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1, default=float), encoding="utf-8")
     rows = [r for s in summary["seeds"] for r in s["rows"]]
-    keys = sorted({k for r in rows for k in r}, key=lambda k: list(rows[1]).index(k) if k in rows[1] else 99)
+    keys = list(dict.fromkeys(k for r in rows for k in r))             # 처음 나온 순서(실행마다 같은 열 순서)
     with open(out / "SurveyHybrid_Test_Comparison.csv", "w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, fieldnames=keys)
         w.writeheader()
@@ -711,15 +756,24 @@ def write_outputs(out: Path, summary: dict):
          f"환경: {json.dumps(summary['environment'], ensure_ascii=False)}", "",
          "## 3주차 테스트 (2주차 검증으로 설정 선택, 1~2주차로 재학습, 한 번 평가)", ""]
     for s in summary["seeds"]:
-        L += [f"### seed {s['seed']} (평가 {s['evaluation_users']:,}명, 정답 보유 {s['positive_target_users']:,}명)", "",
-              "| 방법 | 절차 | NDCG@5 | 운영안 대비 [95% 구간] | 정답 보유자 NDCG | Hit@5 | MRR | 커버리지 | 정합률(공통 기초 이수 가정) | 운영안 대비 [95% 구간] |",
-              "| --- | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | --- |"]
+        head = f"### seed {s['seed']} (평가 {s['evaluation_users']:,}명, 정답 보유 {s['positive_target_users']:,}명"
+        if "no_history_users" in s:
+            head += f", 이력 없는 학습자 {s['no_history_users']:,}명, 짧은 단원 {s['short_units']}개"
+        L += [head + ")", "",
+              "| 방법 | 절차 | NDCG@5 | 운영안 대비 [95% 구간] | 정답 보유자 NDCG | Hit@5 | MRR | 커버리지 | 정합률(공통 기초 이수 가정) | 운영안 대비 [95% 구간] "
+              "| 정합률(원래 단계) | 이력 없는 학습자 NDCG | 운영안 대비 [95% 구간] |",
+              "| --- | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- |"]
         for r in s["rows"]:
             ci = "" if r["ci_low"] is None else f"{r['ndcg_diff_vs_policy']:+.6f} [{r['ci_low']:+.6f}, {r['ci_high']:+.6f}]"
             aci = "" if r["align_ci_low"] is None else f"{r['alignment_diff_vs_policy'] * 100:+.1f}%p [{r['align_ci_low'] * 100:+.1f}, {r['align_ci_high'] * 100:+.1f}]"
-            proto = {"fixed": "고정 운영안", "validated": "검증 선택", "as_submitted": "제출본 고정 설정"}[r["protocol"]]
+            cci = ("" if r.get("no_history_ci_low") is None else
+                   f"{r['no_history_ndcg_diff_vs_policy']:+.5f} [{r['no_history_ci_low']:+.5f}, {r['no_history_ci_high']:+.5f}]")
+            orig = "" if r.get("stage_alignment_original") is None else f"{r['stage_alignment_original'] * 100:.2f}%"
+            cold = "" if r.get("ndcg_no_history_users") is None else _f(r["ndcg_no_history_users"], 5)
+            proto = {"fixed": "고정 운영안", "baseline": "고정 기준선", "validated": "검증 선택", "as_submitted": "제출본 고정 설정"}[r["protocol"]]
             L.append(f"| {r['method']} | {proto} | {_f(r['ndcg'])} | {ci} | {_f(r['ndcg_positive_target_users'], 4)} | {_f(r['hit'], 4)} | "
-                     f"{_f(r['mrr'], 4)} | {r['coverage'] * 100:.1f}% | {r['stage_alignment_after_common_core'] * 100:.1f}% | {aci} |")
+                     f"{_f(r['mrr'], 4)} | {r['coverage'] * 100:.1f}% | {r['stage_alignment_after_common_core'] * 100:.2f}% | {aci} | "
+                     f"{orig} | {cold} | {cci} |")
         L += ["", "선택 설정: " + "; ".join(f"{k} {json.dumps(v['params'])}" for k, v in s["chosen"].items()), ""]
     if summary.get("scoring_latency_ms"):
         L += ["## 추론(후보 한 줄 점수 계산)", "", f"{json.dumps(summary['scoring_latency_ms'], ensure_ascii=False)}", ""]

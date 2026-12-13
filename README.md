@@ -15,7 +15,7 @@
 | `docs/pilot/`, `scripts/expert_review_packet.py` | 11월 파일럿 운영 안내, 교육 검토자 평가지(사례 15개), 학습 콘텐츠 검수지(단원 66개)와 요약 도구 |
 | `etfrec/factor_models.py` | torch 없이 쓰는 MF(ALS·BPR)·MLP NumPy 구현(표 9의 MF·MLP 행) |
 | `etfrec/course_models.py`, `scripts/course_models_comparison.py` | 강의 10~14주차 모델 18종(GMF·MLP·NeuMF, AutoRec·DAE·VAE, RNN·LSTM·GRU·Mamba, Causal Transformer·BERT4Rec, Context Gate, LightGCN, 다중 모달)과 같은 조건 비교(아래 ‘강의 1~14주차 반영’, 결과 `results/course_models/`) |
-| `scripts/survey_hybrid_mlp_and_e2e_bench.py` | 설문·로드맵 신호를 결합한 하이브리드 신경망(SurveyHybridMLP: 자유형·PGD형·정합 보정형)의 같은 조건 비교와 서비스 실측(실제 서버 HTTP 응답·메모리 3회 반복과 torch 제외 1회, SQLite 동시 쓰기). 결과 `results/survey_hybrid/`(보고서 인용 실행), 재측정 `results/survey_hybrid_recheck/` |
+| `scripts/survey_hybrid_mlp_and_e2e_bench.py` | 설문·로드맵 신호를 결합한 하이브리드 신경망(SurveyHybridMLP: 자유형·PGD형·정합 보정형)의 같은 조건 비교와 서비스 실측(실제 서버 HTTP 응답·메모리 3회 반복과 torch 제외 1회, SQLite 동시 쓰기). 결과 `results/survey_hybrid/`(보고서 인용 실행), 재측정 `results/survey_hybrid_recheck/`, 시드별 카탈로그로 다시 계산한 모델 비교 `results/survey_hybrid_seedcatalog/` |
 | `scripts/technique_analysis.py`, `results/technique_review.md` | 운영안 구성 요소 빼 보기, 데이터 특성(후보 수·순서 정보·시간대 독립성), 강의 기법별 적용 판단과 성과 정리 |
 | `scripts/reproduce_report.py` | 보고서 수치를 한 번에 재현(아래 스크립트를 모두 실행) |
 | `scripts/purpose_stage_evaluation.py` | 표 9: 같은 후보·선수 필터에서 NDCG@5와 목적·현재 단계 정합률 |

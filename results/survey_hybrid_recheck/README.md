@@ -12,5 +12,10 @@
 - 메모리 구성으로 보면 약 470 MB가 torch다. 서비스는 torch 없이 돈다(`requirements-web.txt`).
 - 환경: Python 3.13.18, NumPy 2.5.5, pandas 3.1.1, SciPy 1.18.1, scikit-learn 1.9.1, PyTorch 2.15.0, FastAPI 0.165.0, uvicorn 0.54.0, SQLite 3.53.1, CPU 4개.
 
+주의: 이 재측정은 시드별 카탈로그 수정 전의 스크립트로 돌렸다.
+그래서 seed 20261023 행은 기본 카탈로그로 계산한 이전 값이다.
+시드별 카탈로그로 다시 계산한 모델 비교는 `results/survey_hybrid_seedcatalog/`에 있다.
+서버·메모리·SQLite 측정은 카탈로그와 관계없다.
+
 같은 검증에서 보고서 4.6의 재현 명령(학습, `reproduce_report.py`, `reproduce_extensions.py`, `course_models_comparison.py`)도 깨끗한 복제본에서 다시 돌렸다.
 네 명령 모두 정상 종료했고, 커밋된 결과와 지표 값이 모두 같았다. 실행 시간, 생성 시각, 환경 버전 기록만 달랐다.
